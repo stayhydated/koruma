@@ -7,10 +7,13 @@ pub mod types;
 use std::{
     collections::{BTreeMap, HashMap},
     fs,
-    path::Path,
+    io::Write as _,
+    path::{Path, PathBuf},
 };
 
 use anyhow::{Context as _, Result, bail};
+
+use tempfile::NamedTempFile;
 
 use crate::cli::SyncArgs;
 use collect::{collect_display_info, collect_rs_files, collect_validator_info};
@@ -27,6 +30,26 @@ pub fn run(options: SyncArgs) -> Result<()> {
     let ftl_root = workspace_root.join("crates/koruma-collection/i18n/en/koruma-collection");
 
     run_with_roots(&validators_root, &ftl_root, options)
+}
+
+// Stage beside the destination so each final rename stays on the same filesystem.
+fn stage_update(file: &Path, contents: &str) -> Result<(NamedTempFile, PathBuf)> {
+    let destination = file.canonicalize()?;
+    // A rename alone could replace a file the contributor cannot edit.
+    let original = fs::OpenOptions::new().write(true).open(&destination)?;
+    let permissions = original.metadata()?.permissions();
+    if permissions.readonly() {
+        bail!("File is read-only");
+    }
+
+    let parent = destination
+        .parent()
+        .context("Missing destination directory")?;
+    let mut staged = NamedTempFile::new_in(parent)?;
+    staged.write_all(contents.as_bytes())?;
+    staged.as_file().set_permissions(permissions)?;
+    staged.as_file().sync_all()?;
+    Ok((staged, destination))
 }
 
 pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs) -> Result<()> {
@@ -152,17 +175,25 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
 
         if !replacements.is_empty() {
             updated_impls += replacements.len();
-            pending.push((file, source, replacements));
+            let staged = if options.check {
+                None
+            } else {
+                let rendered = apply_replacements(&source, &replacements);
+                Some(
+                    stage_update(file, &rendered)
+                        .with_context(|| format!("Failed to stage {}", file.display()))?,
+                )
+            };
+            pending.push((file, staged, replacements));
         }
     }
 
-    // Resolve every template before writing, so a bad placeholder leaves all files intact.
+    // All conversions and staged writes must succeed before replacing any source.
     let changed_files = pending.len();
-    for (file, source, replacements) in pending {
-        if !options.check {
-            let rendered = apply_replacements(&source, &replacements);
-            fs::write(file, rendered)
-                .with_context(|| format!("Failed to write {}", file.display()))?;
+    for (file, staged, replacements) in pending {
+        if let Some((temp, destination)) = staged {
+            temp.persist(destination)
+                .with_context(|| format!("Failed to replace {}", file.display()))?;
         }
 
         if options.verbose {

@@ -183,3 +183,43 @@ impl std::fmt::Display for MissingMessageValidation {
         }
         assert_eq!(fs::read_to_string(file).unwrap(), fixture_validator_source());
     }
+
+    #[test]
+    fn sync_does_not_change_earlier_files_when_a_later_file_is_read_only() {
+        let (_tmp, validators, ftl, last) = create_sync_fixture();
+        let first = validators.join("first.rs");
+        let source = fixture_validator_source().replace("ExampleValidation", "FirstValidation");
+        write_file(&first, &source);
+        write_file(
+            &ftl.join("sample.ftl"),
+            "first_validation = First.\nexample_validation = Second.",
+        );
+        let original = fs::metadata(&last).unwrap().permissions();
+        let mut readonly = original.clone();
+        readonly.set_readonly(true);
+        fs::set_permissions(&last, readonly).unwrap();
+
+        let result = run_with_roots(&validators, &ftl, SyncArgs { check: false, verbose: false });
+        fs::set_permissions(&last, original).unwrap();
+        assert!(result.unwrap_err().to_string().contains("sample.rs"));
+        assert_eq!(fs::read_to_string(first).unwrap(), source);
+        assert_eq!(fs::read_to_string(last).unwrap(), fixture_validator_source());
+        assert_eq!(fs::read_dir(validators).unwrap().count(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_preserves_symlinks_and_target_permissions() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+
+        let (tmp, validators, ftl, file) = create_sync_fixture();
+        let target = tmp.path().join("original.rs");
+        fs::rename(&file, &target).unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o640)).unwrap();
+        symlink(&target, &file).unwrap();
+
+        run_with_roots(&validators, &ftl, SyncArgs { check: false, verbose: false }).unwrap();
+        assert_eq!(fs::read_link(file).unwrap(), target);
+        assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o640);
+        assert!(fs::read_to_string(target).unwrap().contains("Value {} and {}."));
+    }

@@ -15,10 +15,8 @@ proc-macro2 = { features = [ "span-locations" ], workspace = true }
 quote = { workspace = true }
 stayhydated-xtask = { workspace = true }
 syn = { features = [ "full" ], workspace = true }
-web = { workspace = true }
-
-[dev-dependencies]
 tempfile = { workspace = true }
+web = { workspace = true }
 
 [lints]
 workspace = true

@@ -113,7 +113,13 @@ impl std::fmt::Display for MissingMessageValidation {
         let validator_file = validators_root.join("sample.rs");
         let ftl_file = ftl_root.join("sample.ftl");
         write_file(&validator_file, fixture_validator_source());
-        write_file(&ftl_file, "example_validation = Unknown { $missing }.");
+        let first_file = validators_root.join("first.rs");
+        let first_source = fixture_validator_source().replace("ExampleValidation", "FirstValidation");
+        write_file(&first_file, &first_source);
+        write_file(
+            &ftl_file,
+            "first_validation = Updated.\nexample_validation = Unknown { $missing }.",
+        );
 
         let err = run_with_roots(
             &validators_root,
@@ -124,6 +130,7 @@ impl std::fmt::Display for MissingMessageValidation {
             },
         )
         .expect_err("placeholder resolution should fail");
+        assert_eq!(fs::read_to_string(first_file).unwrap(), first_source);
         assert!(
             err.to_string()
                 .contains("Failed to convert FTL template for ExampleValidation")

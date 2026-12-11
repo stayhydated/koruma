@@ -112,7 +112,7 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
     }
 
     let mut updated_impls = 0usize;
-    let mut changed_files = 0usize;
+    let mut pending = Vec::new();
 
     for (file, source, prefix_len) in sources {
         let mut replacements = Vec::<Replacement>::new();
@@ -152,18 +152,27 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
 
         if !replacements.is_empty() {
             updated_impls += replacements.len();
-            changed_files += 1;
+            pending.push((file, source, replacements));
+        }
+    }
 
-            if !options.check {
-                let rendered = apply_replacements(&source, &replacements);
-                fs::write(file, rendered)
-                    .with_context(|| format!("Failed to write {}", file.display()))?;
-            }
+    // Resolve every template before writing, so a bad placeholder leaves all files intact.
+    let changed_files = pending.len();
+    for (file, source, replacements) in pending {
+        if !options.check {
+            let rendered = apply_replacements(&source, &replacements);
+            fs::write(file, rendered)
+                .with_context(|| format!("Failed to write {}", file.display()))?;
+        }
 
-            if options.verbose {
-                for replacement in &replacements {
-                    println!("updated {} ({})", replacement.type_name, file.display());
-                }
+        if options.verbose {
+            let action = if options.check {
+                "would update"
+            } else {
+                "updated"
+            };
+            for replacement in &replacements {
+                println!("{action} {} ({})", replacement.type_name, file.display());
             }
         }
     }

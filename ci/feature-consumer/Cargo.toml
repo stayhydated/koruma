@@ -13,6 +13,7 @@ koruma = { default-features = false, optional = true, path = "../../crates/korum
 koruma-collection = { default-features = false, optional = true, path = "../../crates/koruma-collection" }
 koruma-core = { default-features = false, optional = true, path = "../../crates/koruma-core" }
 rust_decimal = { optional = true, version = "1.43.0" }
+smallvec = { optional = true, version = "1.16.6" }
 
 [features]
 collection-default = [ "dep:koruma", "dep:koruma-collection", "koruma-collection/default" ]
@@ -23,7 +24,9 @@ collection-selected = [
   "dep:koruma-collection",
   "koruma-collection/email",
   "koruma-collection/rust_decimal",
+  "koruma-collection/smallvec",
   "dep:rust_decimal",
+  "dep:smallvec",
 ]
 core-fluent = [ "dep:koruma-core", "koruma-core/fluent" ]
 core-minimal = [ "dep:koruma-core" ]

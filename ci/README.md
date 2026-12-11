@@ -14,8 +14,8 @@ exercise public APIs and assertions rather than inspecting workflow text.
 
 The cases cover facade default derives, a facade without derives (with and
 without Fluent), core traits (with and without Fluent), and collection minimal,
-default Display, selected email/Decimal, and Fluent configurations. Collection
-retains its declared dependency on the facade's derive feature.
+default Display, selected email/Decimal/SmallVec, and Fluent configurations.
+Collection retains its declared dependency on the facade's derive feature.
 
 After intentionally changing dependencies, update both the workspace lockfile
 and `feature-consumer/Cargo.lock`, then run the consumer checks again. These

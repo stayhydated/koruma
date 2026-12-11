@@ -744,6 +744,7 @@ dependencies = [
  "es-fluent-manager-embedded",
  "koruma",
  "rust_decimal",
+ "smallvec",
 ]
 
 [[package]]
@@ -784,6 +785,7 @@ dependencies = [
  "koruma-collection",
  "koruma-core",
  "rust_decimal",
+ "smallvec",
 ]
 
 [[package]]

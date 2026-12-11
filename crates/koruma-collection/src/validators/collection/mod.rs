@@ -90,7 +90,7 @@ impl<T, const N: usize> HasLen for [T; N] {
 }
 
 #[cfg(feature = "smallvec")]
-impl<T, const N: usize> HasLen for smallvec::SmallVec<[T; N]> {
+impl<A: smallvec::Array> HasLen for smallvec::SmallVec<A> {
     fn len(&self) -> usize {
         self.len()
     }

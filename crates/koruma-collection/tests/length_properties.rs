@@ -1,5 +1,5 @@
 use koruma::Validate as _;
-use koruma_collection::collection::{HasLen, LenValidation};
+use koruma_collection::collection::{HasLen, LenValidation, NonEmptyValidation};
 use proptest::prelude::*;
 
 proptest! {
@@ -35,4 +35,16 @@ fn length_counts_combining_marks_and_non_bmp_scalars_individually() {
     assert_eq!(HasLen::len(&value), 3);
     assert!(exactly_three.validate(&value));
     assert!(!reversed.validate(&value));
+}
+
+#[test]
+fn non_empty_checks_owned_and_borrowed_strings_without_trimming() {
+    let owned = NonEmptyValidation::with_value(String::new()).build();
+    let borrowed = NonEmptyValidation::with_value("").build();
+    for (text, expected) in [("", false), (" ", true), ("\0", true), ("💡", true)] {
+        let mut value = text.to_owned();
+        assert_eq!(owned.validate(&value), expected);
+        assert_eq!(borrowed.validate(&text), expected);
+        assert_eq!(HasLen::is_empty(&value.as_mut_str()), !expected);
+    }
 }

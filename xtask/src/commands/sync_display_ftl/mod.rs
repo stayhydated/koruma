@@ -16,8 +16,8 @@ use crate::cli::SyncArgs;
 use collect::{collect_display_info, collect_rs_files, collect_validator_info};
 use ftl::collect_ftl_templates;
 use template::{
-    apply_replacements, build_write_call, line_start_offsets, span_to_byte_range,
-    template_to_write_parts, write_call_changed,
+    apply_replacements, build_write_call, span_to_byte_range, template_to_write_parts,
+    write_call_changed,
 };
 use types::{DisplayInfo, Replacement, SyncTarget, ValidatorInfo};
 
@@ -38,6 +38,7 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
     let mut validators = BTreeMap::<String, ValidatorInfo>::new();
     let mut displays = BTreeMap::<String, DisplayInfo>::new();
 
+    let mut sources = Vec::new();
     for file in &validator_files {
         let source = fs::read_to_string(file)
             .with_context(|| format!("Failed to read validator file {}", file.display()))?;
@@ -46,6 +47,11 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
 
         collect_validator_info(file, &parsed, &mut validators);
         collect_display_info(file, &parsed, &mut displays)?;
+
+        // syn strips these prefixes before proc_macro2 assigns byte offsets.
+        let prefix_len = source.len() - source.trim_start_matches('\u{feff}').len()
+            + parsed.shebang.as_deref().map_or(0, str::len);
+        sources.push((file, source, prefix_len));
     }
 
     let templates = collect_ftl_templates(ftl_root)?;
@@ -108,11 +114,7 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
     let mut updated_impls = 0usize;
     let mut changed_files = 0usize;
 
-    for file in &validator_files {
-        let source = fs::read_to_string(file)
-            .with_context(|| format!("Failed to read validator file {}", file.display()))?;
-        let line_starts = line_start_offsets(&source);
-
+    for (file, source, prefix_len) in sources {
         let mut replacements = Vec::<Replacement>::new();
 
         for (type_name, target) in targets
@@ -129,13 +131,13 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
                         )
                     })?;
 
-            let write_call = build_write_call(&format_literal, &args);
+            let write_call = build_write_call(&target.display.formatter, &format_literal, &args);
             let span_context = format!(
                 "Failed to map write! span for {} in {}",
                 type_name,
                 file.display()
             );
-            let (start, end) = span_to_byte_range(target.display.write_span, &line_starts, &source)
+            let (start, end) = span_to_byte_range(target.display.write_span, prefix_len, &source)
                 .context(span_context)?;
 
             if write_call_changed(&source[start..end], &write_call) {

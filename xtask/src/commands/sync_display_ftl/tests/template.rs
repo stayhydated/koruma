@@ -14,6 +14,7 @@
             expr_by_placeholder: std::iter::once(("kind".to_string(), "self.kind".to_string()))
                 .collect(),
             source: PathBuf::from("demo.rs"),
+            formatter: "f".into(),
             write_span: Span::call_site(),
         };
         let template = vec![
@@ -52,26 +53,14 @@
 
     #[test]
     fn string_and_range_helpers_cover_error_paths() {
-        use super::template::line_col_to_offset;
-
         assert_eq!(
             escape_format_literal("\\\"\n\r\t{}"),
             "\\\\\\\"\\n\\r\\t{{}}"
         );
         assert_eq!(
-            build_write_call("Value {}", &["self.actual".to_string()]),
+            build_write_call("f", "Value {}", &["self.actual".to_string()]),
             "write!(f, \"Value {}\", self.actual)"
         );
-
-        let source = "ab\ncd\nef";
-        let starts = line_start_offsets(source);
-        assert_eq!(starts, vec![0, 3, 6]);
-        assert_eq!(
-            line_col_to_offset(LineColumn { line: 2, column: 1 }, &starts).expect("valid line/col"),
-            4
-        );
-        assert!(line_col_to_offset(LineColumn { line: 0, column: 0 }, &starts).is_err());
-        assert!(line_col_to_offset(LineColumn { line: 9, column: 0 }, &starts).is_err());
 
         let source_with_span = "struct Marker;\nfn demo() {\n    write!(f, \"message\");\n}\n";
         let parsed_file: syn::File = syn::parse_file(source_with_span).expect("valid rust file");
@@ -85,14 +74,14 @@
             .expect("expected function item");
         let valid_range = span_to_byte_range(
             stmt_span,
-            &line_start_offsets(source_with_span),
+            0,
             source_with_span,
         )
         .expect("valid span");
         assert!(valid_range.1 > valid_range.0);
 
         let invalid_range =
-            span_to_byte_range(stmt_span, &[0], "x").expect_err("invalid byte range");
+            span_to_byte_range(stmt_span, 0, "x").expect_err("invalid byte range");
         let message = invalid_range.to_string();
         assert!(
             message.contains("Invalid byte range") || message.contains("out of bounds"),
@@ -148,6 +137,7 @@
         let display = DisplayInfo {
             expr_by_placeholder: HashMap::new(),
             source: PathBuf::from("example.rs"),
+            formatter: "f".into(),
             write_span: Span::call_site(),
         };
 

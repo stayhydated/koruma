@@ -46,7 +46,12 @@ pub fn parse_display_impl(item_impl: &ItemImpl) -> Result<Option<ParsedDisplay>>
     let value_args: Vec<Expr> = args.iter().skip(2).cloned().collect();
     let expr_by_placeholder = format_to_expr_map(&format_lit.value(), &value_args)?;
 
-    Ok(Some((type_name, expr_by_placeholder, write_macro.span())))
+    Ok(Some(ParsedDisplay {
+        type_name,
+        formatter: args[0].to_token_stream().to_string(),
+        expr_by_placeholder,
+        write_span: write_macro.span(),
+    }))
 }
 
 pub fn display_impl_type_name(item_impl: &ItemImpl) -> Option<String> {

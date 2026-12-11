@@ -1,5 +1,5 @@
 use anyhow::{Result, anyhow};
-use proc_macro2::{LineColumn, Span};
+use proc_macro2::Span;
 use quote::ToTokens as _;
 use syn::Expr;
 
@@ -74,8 +74,8 @@ pub fn escape_format_literal(input: &str) -> String {
     escaped
 }
 
-pub fn build_write_call(format_literal: &str, args: &[String]) -> String {
-    let mut write_call = format!("write!(f, \"{format_literal}\"");
+pub fn build_write_call(formatter: &str, format_literal: &str, args: &[String]) -> String {
+    let mut write_call = format!("write!({formatter}, \"{format_literal}\"");
     for arg in args {
         write_call.push_str(", ");
         write_call.push_str(arg);
@@ -84,45 +84,16 @@ pub fn build_write_call(format_literal: &str, args: &[String]) -> String {
     write_call
 }
 
-pub fn line_start_offsets(source: &str) -> Vec<usize> {
-    let mut starts = vec![0];
-    for (idx, byte) in source.bytes().enumerate() {
-        if byte == b'\n' {
-            starts.push(idx + 1);
-        }
-    }
-    starts
-}
+pub fn span_to_byte_range(span: Span, prefix_len: usize, source: &str) -> Result<(usize, usize)> {
+    let range = span.byte_range();
+    let start = prefix_len + range.start;
+    let end = prefix_len + range.end;
 
-pub fn span_to_byte_range(
-    span: Span,
-    line_starts: &[usize],
-    source: &str,
-) -> Result<(usize, usize)> {
-    let start = line_col_to_offset(span.start(), line_starts)?;
-    let end = line_col_to_offset(span.end(), line_starts)?;
-
-    if end < start || end > source.len() {
+    if source.get(start..end).is_none() {
         anyhow::bail!("Invalid byte range from span: {start}..{end}");
     }
 
     Ok((start, end))
-}
-
-pub fn line_col_to_offset(pos: LineColumn, line_starts: &[usize]) -> Result<usize> {
-    let line_idx = pos
-        .line
-        .checked_sub(1)
-        .ok_or_else(|| anyhow!("Invalid line number from span: {}", pos.line))?;
-    let line_start = *line_starts.get(line_idx).ok_or_else(|| {
-        anyhow!(
-            "Span line {} is out of bounds (max line {})",
-            pos.line,
-            line_starts.len()
-        )
-    })?;
-
-    Ok(line_start + pos.column)
 }
 
 pub fn apply_replacements(source: &str, replacements: &[Replacement]) -> String {

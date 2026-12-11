@@ -16,6 +16,7 @@ pub struct ValidatorInfo {
 
 #[derive(Clone, Debug)]
 pub struct DisplayInfo {
+    pub formatter: String,
     pub expr_by_placeholder: HashMap<String, String>,
     pub source: PathBuf,
     pub write_span: Span,
@@ -40,7 +41,13 @@ pub enum FormatChunk {
     Slot(String),
 }
 
-pub type ParsedDisplay = (String, HashMap<String, String>, Span);
+#[derive(Debug)]
+pub struct ParsedDisplay {
+    pub type_name: String,
+    pub formatter: String,
+    pub expr_by_placeholder: HashMap<String, String>,
+    pub write_span: Span,
+}
 
 #[derive(Clone, Debug)]
 pub struct Replacement {

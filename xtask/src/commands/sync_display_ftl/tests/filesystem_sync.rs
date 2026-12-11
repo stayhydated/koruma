@@ -130,3 +130,34 @@ impl std::fmt::Display for MissingMessageValidation {
                 .contains("Failed to convert FTL template for ExampleValidation")
         );
     }
+
+    #[test]
+    fn sync_preserves_surrounding_source_with_unicode() {
+        let (_tmp, validators_root, ftl_root, validator_file) = create_sync_fixture();
+        let source = format!("\u{feff}{}", fixture_validator_source())
+            .replace(r#""Wrong {}", self.min"#, r#""Café""#);
+        write_file(&validator_file, &source);
+        write_file(&ftl_root.join("sample.ftl"), "example_validation = Déjà vu.");
+        let sync = |check| run_with_roots(&validators_root, &ftl_root, SyncArgs { check, verbose: false });
+
+        sync(false).expect("sync should handle Unicode in the old message");
+        assert_eq!(
+            fs::read_to_string(&validator_file).unwrap(),
+            source.replace("Café", "Déjà vu.")
+        );
+        sync(true).expect("the new Unicode message should already be in sync");
+    }
+
+    #[test]
+    fn sync_keeps_the_original_formatter_name() {
+        let (_tmp, validators_root, ftl_root, validator_file) = create_sync_fixture();
+        let source = fixture_validator_source()
+            .replace("f: &mut", "out: &mut")
+            .replace("write!(f,", "write!(out,");
+        write_file(&validator_file, &source);
+
+        run_with_roots(&validators_root, &ftl_root, SyncArgs { check: false, verbose: false })
+            .expect("sync should preserve the formatter");
+        let updated = fs::read_to_string(validator_file).unwrap();
+        assert!(compact_ws(&updated).contains("write!(out,\"Value{}and{}.\",self.min,self.actual)"));
+    }

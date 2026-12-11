@@ -86,7 +86,7 @@ pub(super) fn validator_param_value_expr(
             quote! { #koruma::ValidatorParamValue::U64(#scalar_value as u64) }
         },
         Some("f32" | "f64") => quote! { #koruma::ValidatorParamValue::F64(#scalar_value as f64) },
-        Some("String") => quote! { #koruma::ValidatorParamValue::String(#value.clone()) },
+        Some("String") => quote! { #koruma::ValidatorParamValue::String(#scalar_value.clone()) },
         Some("str") if matches!(ty, Type::Reference(_)) => {
             quote! { #koruma::ValidatorParamValue::String(#value.to_string()) }
         },
@@ -117,7 +117,7 @@ pub(super) fn validator_param_ref_value_expr(
 }
 
 fn dereference_scalar_value(mut value: TokenStream2, mut ty: &Type) -> TokenStream2 {
-    // Metadata owns Copy scalars even when the configuration stores references.
+    // Metadata owns scalar values even when the configuration stores references.
     while let Type::Reference(reference) = ty {
         value = quote! { (*#value) };
         ty = &reference.elem;

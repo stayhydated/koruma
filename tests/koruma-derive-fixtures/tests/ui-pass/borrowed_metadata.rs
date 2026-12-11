@@ -13,6 +13,8 @@ pub struct BorrowedParameters<'a> {
     optional_ratio: Option<&'a f64>,
     borrowed_optional: &'a Option<&'a bool>,
     text: &'a String,
+    nested_text: &'a &'a String,
+    optional_text: Option<&'a &'a String>,
     bytes: &'a [u8],
     #[koruma(skip_capture)]
     actual: Option<i32>,
@@ -38,6 +40,8 @@ pub fn main() {
     let unsigned_ref = &optional_unsigned;
     let borrowed_optional = Some(&enabled);
     let text = String::from("configured");
+    let nested_text = &String::from("nested");
+    let optional_text = &String::from("optional");
     let bytes = [1, 2, 3];
 
     let mut validator = BorrowedParameters::enabled(&enabled)
@@ -50,6 +54,8 @@ pub fn main() {
         .optional_ratio(&optional_ratio)
         .borrowed_optional(&borrowed_optional)
         .text(&text)
+        .nested_text(&nested_text)
+        .optional_text(&optional_text)
         .bytes(&bytes)
         .build();
     assert!(validator.actual().is_none());
@@ -71,6 +77,8 @@ pub fn main() {
                 type_name: core::any::type_name::<&Option<&bool>>(),
             },
             &ValidatorParamValue::String(text.clone()),
+            &ValidatorParamValue::String(nested_text.clone()),
+            &ValidatorParamValue::String(optional_text.clone()),
             &ValidatorParamValue::Opaque {
                 type_name: core::any::type_name::<&[u8]>(),
             },

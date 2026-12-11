@@ -32,6 +32,7 @@ insta = { workspace = true }
 lsp-types = { workspace = true }
 prettyplease = { workspace = true }
 serde_json = { workspace = true }
+url = { workspace = true }
 
 [package.metadata.docs.rs]
 features = [ "fluent" ]

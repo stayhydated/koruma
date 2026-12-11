@@ -55,13 +55,12 @@
 
 
     #[test]
-    fn workspace_wrapper_and_root_paths_are_reachable() {
-        let root = stayhydated_xtask::workspace_root_from_xtask_manifest().unwrap();
-        assert!(root.ends_with("koruma"));
-        let _ = run(SyncArgs {
+    fn workspace_display_messages_match_english_templates() {
+        run(SyncArgs {
             check: true,
             verbose: false,
-        });
+        })
+        .expect("run cargo xtask sync-display-ftl to update validator messages");
     }
 
     #[test]

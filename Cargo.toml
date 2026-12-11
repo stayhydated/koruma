@@ -17,7 +17,6 @@ resolver = "3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = true
-readme = "README.md"
 repository = "https://github.com/stayhydated/koruma"
 rust-version = "1.100"
 version = "0.14.0"
@@ -38,7 +37,6 @@ es-fluent-manager-dioxus = { default-features = false, version = "0.22.0" }
 es-fluent-manager-embedded = "0.22.0"
 fluent-syntax = "0.12.0"
 heck = "0.5.0"
-idna = "1.1.0"
 insta = "1.49.0"
 inventory = "0.3.25"
 iso-types = { default-features = false, features = [ "fluent", "locales" ], version = "0.1.1" }
@@ -48,7 +46,6 @@ koruma-core = { path = "crates/koruma-core", version = "0.14.0" }
 koruma-derive = { path = "crates/koruma-derive", version = "0.14.0" }
 koruma-derive-core = { path = "crates/koruma-derive-core", version = "0.14.0" }
 lsp-types = "0.97.0"
-paste = "1.0.15"
 phonenumber = "0.3.10"
 prettyplease = "0.3.0"
 proc-macro-crate = "3.5.0"

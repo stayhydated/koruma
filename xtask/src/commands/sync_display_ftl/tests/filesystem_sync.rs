@@ -167,3 +167,19 @@ impl std::fmt::Display for MissingMessageValidation {
         let updated = fs::read_to_string(validator_file).unwrap();
         assert!(compact_ws(&updated).contains("write!(out,\"Value{}and{}.\",self.min,self.actual)"));
     }
+
+    #[test]
+    fn duplicate_english_messages_are_reported_before_sync() {
+        let (_tmp, validators, ftl, file) = create_sync_fixture();
+        write_file(
+            &ftl.join("sample.ftl"),
+            "example_validation = First.\nexample_validation = Second.",
+        );
+        for check in [true, false] {
+            let err = run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false })
+                .expect_err("duplicate messages should be rejected");
+            let message = err.to_string();
+            assert!(message.contains("example_validation") && message.contains("sample.ftl"), "{message}");
+        }
+        assert_eq!(fs::read_to_string(file).unwrap(), fixture_validator_source());
+    }

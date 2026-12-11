@@ -1,4 +1,8 @@
-use std::{collections::HashMap, fs, path::Path};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    path::Path,
+};
 
 use anyhow::{Context as _, Result, anyhow};
 use fluent_syntax::{ast, parser};
@@ -42,10 +46,19 @@ pub fn collect_ftl_templates(
             )
         })?;
 
+        let mut message_ids = HashSet::new();
         for entry in parsed.body {
             let ast::Entry::Message(message) = entry else {
                 continue;
             };
+
+            if !message_ids.insert(message.id.name.clone()) {
+                anyhow::bail!(
+                    "Duplicate message '{}' in {}",
+                    message.id.name,
+                    path.display()
+                );
+            }
 
             let Some(pattern) = message.value else {
                 continue;

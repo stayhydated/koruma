@@ -1,5 +1,9 @@
+#[cfg(feature = "docs")]
 pub mod build_book;
+#[cfg(feature = "docs")]
 pub mod build_llms_txt;
+#[cfg(feature = "web")]
 pub mod build_web;
+#[cfg(feature = "docs")]
 pub mod preview_web;
 pub mod sync_display_ftl;

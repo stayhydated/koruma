@@ -5,11 +5,10 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, anyhow};
-use es_fluent::EsFluentChoice as _;
 use fluent_syntax::{ast, parser};
-use koruma_collection::format::IpKind;
 
 use super::types::TemplatePart;
+use crate::ip_kind::IpKind;
 
 pub(super) fn namespace_from_ftl_path(path: &Path) -> Result<Option<String>> {
     if path.extension().is_none_or(|ext| ext != "ftl") {
@@ -86,6 +85,20 @@ pub fn collect_ftl_templates(
     Ok(templates)
 }
 
+// Match the snake_case keys without pulling the Fluent derive into the sync build.
+const IP_KINDS: [(&str, IpKind); 3] =
+    [("any", IpKind::Any), ("v4", IpKind::V4), ("v6", IpKind::V6)];
+
+#[cfg(all(test, feature = "fluent"))]
+#[test]
+fn ip_kind_keys_match_fluent_choices() {
+    use es_fluent::EsFluentChoice as _;
+
+    for (key, kind) in IP_KINDS {
+        assert_eq!(key, kind.as_fluent_choice().as_str());
+    }
+}
+
 // The generated write! delegates the entire selector to IpKind::fmt, so comparing
 // the format string alone cannot detect a translation change inside an arm.
 fn check_ip_kind_labels(pattern: &ast::Pattern<String>) -> Result<()> {
@@ -109,12 +122,11 @@ fn check_ip_kind_labels(pattern: &ast::Pattern<String>) -> Result<()> {
         .iter()
         .find(|arm| arm.default)
         .context("missing fallback for IpKind")?;
-    for kind in [IpKind::Any, IpKind::V4, IpKind::V6] {
-        let key = kind.as_fluent_choice();
+    for (key, kind) in IP_KINDS {
         let arm = variants
             .iter()
             .find(|arm| match &arm.key {
-                ast::VariantKey::Identifier { name } => name == key.as_str(),
+                ast::VariantKey::Identifier { name } => name == key,
                 ast::VariantKey::NumberLiteral { .. } => false,
             })
             .unwrap_or(fallback);

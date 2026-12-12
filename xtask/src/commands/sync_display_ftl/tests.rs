@@ -5,7 +5,7 @@ use std::{
 };
 
 use fluent_syntax::{ast, parser};
-use proc_macro2::{LineColumn, Span};
+use proc_macro2::Span;
 use syn::{Block, Expr, Item, ItemImpl, Member, Stmt, Type, spanned::Spanned as _};
 use tempfile::TempDir;
 
@@ -15,8 +15,8 @@ use super::collect::{collect_display_info, collect_rs_files, collect_validator_i
 use super::ftl::{collect_ftl_templates, namespace_from_ftl_path};
 use super::parse::parse_display_impl;
 use super::template::{
-    apply_replacements, build_write_call, escape_format_literal, line_start_offsets,
-    span_to_byte_range, template_to_write_parts, write_call_changed,
+    apply_replacements, build_write_call, escape_format_literal, span_to_byte_range,
+    template_to_write_parts, write_call_changed,
 };
 use super::types::{DisplayInfo, FormatChunk, Replacement, TemplatePart, ValidatorInfo};
 use super::{run, run_with_roots};

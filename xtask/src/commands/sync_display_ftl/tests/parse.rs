@@ -32,10 +32,11 @@
                 }
             }
         };
-        let (type_name, map, _span) = parse_display_impl(&success_impl)
+        let display = parse_display_impl(&success_impl)
             .expect("parse should succeed")
             .expect("display impl should be extracted");
-        assert_eq!(type_name, "IncludedValidation");
+        let map = display.expr_by_placeholder;
+        assert_eq!(display.type_name, "IncludedValidation");
         assert_eq!(
             map.get("actual").map(|value| compact_ws(value)),
             Some("self.actual".to_string())
@@ -53,9 +54,10 @@
                 }
             }
         };
-        let (_, map, _span) = parse_display_impl(&local_var_impl)
+        let display = parse_display_impl(&local_var_impl)
             .expect("parse should succeed")
             .expect("display impl should be extracted");
+        let map = display.expr_by_placeholder;
         assert_eq!(
             map.get("left_delimiter").map(|value| compact_ws(value)),
             Some("left_delimiter".to_string())
@@ -354,6 +356,6 @@
             })
             .expect("expected function item");
 
-        let err = span_to_byte_range(stmt_span, &[0], "x").expect_err("invalid range expected");
+        let err = span_to_byte_range(stmt_span, 0, "x").expect_err("invalid range expected");
         assert!(err.to_string().contains("Invalid byte range"));
     }

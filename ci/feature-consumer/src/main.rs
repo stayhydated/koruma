@@ -49,6 +49,18 @@ fn main() {
     }
     #[cfg(feature = "collection-selected")]
     {
+        let mut items = smallvec::SmallVec::<[u8; 1]>::new();
+        let length = koruma_collection::collection::LenValidation::min(1)
+            .max(2)
+            .build();
+        assert!(!koruma::Validate::validate(&length, &items));
+        items.push(1);
+        assert!(koruma::Validate::validate(&length, &items));
+        items.push(2);
+        assert!(koruma::Validate::validate(&length, &items));
+        items.push(3);
+        assert!(!koruma::Validate::validate(&length, &items));
+
         let _email =
             koruma_collection::format::EmailValidation::with_value("user@example.com".to_owned())
                 .build();

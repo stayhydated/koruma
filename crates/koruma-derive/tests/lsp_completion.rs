@@ -28,14 +28,14 @@ fn rust_analyzer_completes_validator_dot_chains() {
         return;
     }
 
-    if Command::new("rust-analyzer")
+    if !Command::new("rust-analyzer")
         .arg("--version")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .is_err()
+        .is_ok_and(|status| status.success())
     {
-        eprintln!("skipping rust-analyzer LSP completion test: rust-analyzer is not on PATH");
+        eprintln!("skipping rust-analyzer LSP completion test: rust-analyzer --version failed");
         return;
     }
 
@@ -291,7 +291,10 @@ impl LspClient {
             {
                 Ok(Ok(message)) => message,
                 Ok(Err(error)) => panic!("rust-analyzer LSP read failed: {error}"),
-                Err(_) => continue,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    panic!("rust-analyzer closed stdout before responding to request {id}")
+                },
             };
 
             if message.get("id").and_then(Value::as_u64) == Some(id)
@@ -427,7 +430,7 @@ fn position_after_last(source: &str, needle: &str) -> Position {
     let character = prefix
         .rsplit_once('\n')
         .map_or(prefix, |(_, after_newline)| after_newline)
-        .chars()
+        .encode_utf16()
         .count();
     Position::new(line as u32, character as u32)
 }
@@ -436,45 +439,42 @@ fn file_uri(path: &Path) -> Uri {
     let path = path
         .canonicalize()
         .unwrap_or_else(|_| panic!("path should canonicalize: {}", path.display()));
-    let path = file_uri_path(&path.to_string_lossy(), cfg!(windows));
-    format!("file://{}", path.replace(' ', "%20"))
+    absolute_file_uri(&path)
+}
+
+fn absolute_file_uri(path: &Path) -> Uri {
+    url::Url::from_file_path(path)
+        .expect("workspace path should be absolute")
+        .as_str()
         .parse()
         .expect("file URI should parse")
 }
 
-fn file_uri_path(path: &str, windows: bool) -> String {
-    let mut path = path.replace('\\', "/");
-    if windows {
-        if let Some(stripped) = path.strip_prefix("//?/") {
-            path = stripped.to_owned();
-        }
-        if !path.starts_with('/') {
-            path = format!("/{path}");
-        }
+#[cfg(windows)]
+#[test]
+fn file_uri_normalizes_windows_drive_paths() {
+    for path in [r"D:\a\koruma\koruma", r"\\?\D:\a\koruma\koruma"] {
+        assert_eq!(
+            absolute_file_uri(Path::new(path)).as_str(),
+            "file:///D:/a/koruma/koruma"
+        );
     }
-    path
 }
 
 #[test]
-fn file_uri_path_normalizes_windows_drive_paths() {
+fn lsp_positions_count_utf16_code_units() {
     assert_eq!(
-        file_uri_path(r"D:\a\koruma\koruma\crates\koruma", true),
-        "/D:/a/koruma/koruma/crates/koruma"
+        position_after_last("line\n💡 foo.", "foo."),
+        Position::new(1, 7)
     );
 }
 
+#[cfg(unix)]
 #[test]
-fn file_uri_path_normalizes_windows_verbatim_drive_paths() {
+fn lsp_file_uri_encodes_checkout_names() {
+    let uri = absolute_file_uri(Path::new("/tmp/Équipe 100% #1?/src/lib.rs"));
     assert_eq!(
-        file_uri_path(r"\\?\D:\a\koruma\koruma\crates\koruma", true),
-        "/D:/a/koruma/koruma/crates/koruma"
-    );
-}
-
-#[test]
-fn file_uri_path_keeps_unix_paths() {
-    assert_eq!(
-        file_uri_path("/home/runner/work/koruma/koruma", false),
-        "/home/runner/work/koruma/koruma"
+        uri.as_str(),
+        "file:///tmp/%C3%89quipe%20100%25%20%231%3F/src/lib.rs"
     );
 }

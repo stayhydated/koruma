@@ -32,5 +32,9 @@ features = [ "derive", "fluent" ]
 [dev-dependencies]
 proptest = { workspace = true }
 
+[[test]]
+name = "integration"
+required-features = [ "derive" ]
+
 [lints]
 workspace = true

@@ -141,9 +141,10 @@ bounds.
 
 ## Expose metadata to tooling
 
-`#[validator]` also implements `ValidatorMetadata<T>`. Generic form builders and other tooling can
-use the descriptor to list configurable setters and `validator_params()` to inspect configured
-runtime values.
+`#[validator]` also implements `ValidatorMetadata<T>`. Use `validator_descriptor().params()`
+to list configuration parameters and `validator_params()` to inspect their runtime values.
+Both use the field name. For example, `#[koruma(setter(name = label))]` on a field named
+`title` generates a `label(...)` setter, and both metadata views report `"title"`.
 
 Booleans, integers through 64 bits, `isize`/`usize`, floats, `String`/`&str`, and one `Option`
 layer around those types use concrete `ValidatorParamValue` variants. Other parameter types are

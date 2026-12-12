@@ -79,17 +79,17 @@ pub fn collect_display_info(
             continue;
         };
 
-        let Some((type_name, expr_by_placeholder, write_span)) = parse_display_impl(item_impl)?
-        else {
+        let Some(display) = parse_display_impl(item_impl)? else {
             continue;
         };
 
         displays.insert(
-            type_name,
+            display.type_name,
             DisplayInfo {
-                expr_by_placeholder,
+                formatter: display.formatter,
+                expr_by_placeholder: display.expr_by_placeholder,
                 source: file_path.to_path_buf(),
-                write_span,
+                write_span: display.write_span,
             },
         );
     }

@@ -20,11 +20,19 @@ impl<T: HasLen + ?Sized> HasLen for &T {
     fn len(&self) -> usize {
         T::len(*self)
     }
+
+    fn is_empty(&self) -> bool {
+        T::is_empty(*self)
+    }
 }
 
 impl<T: HasLen + ?Sized> HasLen for &mut T {
     fn len(&self) -> usize {
         T::len(*self)
+    }
+
+    fn is_empty(&self) -> bool {
+        T::is_empty(*self)
     }
 }
 
@@ -69,11 +77,19 @@ impl HasLen for String {
     fn len(&self) -> usize {
         self.chars().count()
     }
+
+    fn is_empty(&self) -> bool {
+        String::is_empty(self)
+    }
 }
 
 impl HasLen for str {
     fn len(&self) -> usize {
         self.chars().count()
+    }
+
+    fn is_empty(&self) -> bool {
+        str::is_empty(self)
     }
 }
 
@@ -90,7 +106,7 @@ impl<T, const N: usize> HasLen for [T; N] {
 }
 
 #[cfg(feature = "smallvec")]
-impl<T, const N: usize> HasLen for smallvec::SmallVec<[T; N]> {
+impl<A: smallvec::Array> HasLen for smallvec::SmallVec<A> {
     fn len(&self) -> usize {
         self.len()
     }

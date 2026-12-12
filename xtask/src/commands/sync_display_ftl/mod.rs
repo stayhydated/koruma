@@ -7,17 +7,20 @@ pub mod types;
 use std::{
     collections::{BTreeMap, HashMap},
     fs,
-    path::Path,
+    io::Write as _,
+    path::{Path, PathBuf},
 };
 
 use anyhow::{Context as _, Result, bail};
+
+use tempfile::NamedTempFile;
 
 use crate::cli::SyncArgs;
 use collect::{collect_display_info, collect_rs_files, collect_validator_info};
 use ftl::collect_ftl_templates;
 use template::{
-    apply_replacements, build_write_call, line_start_offsets, span_to_byte_range,
-    template_to_write_parts, write_call_changed,
+    apply_replacements, build_write_call, span_to_byte_range, template_to_write_parts,
+    write_call_changed,
 };
 use types::{DisplayInfo, Replacement, SyncTarget, ValidatorInfo};
 
@@ -29,6 +32,26 @@ pub fn run(options: SyncArgs) -> Result<()> {
     run_with_roots(&validators_root, &ftl_root, options)
 }
 
+// Stage beside the destination so each final rename stays on the same filesystem.
+fn stage_update(file: &Path, contents: &str) -> Result<(NamedTempFile, PathBuf)> {
+    let destination = file.canonicalize()?;
+    // A rename alone could replace a file the contributor cannot edit.
+    let original = fs::OpenOptions::new().write(true).open(&destination)?;
+    let permissions = original.metadata()?.permissions();
+    if permissions.readonly() {
+        bail!("File is read-only");
+    }
+
+    let parent = destination
+        .parent()
+        .context("Missing destination directory")?;
+    let mut staged = NamedTempFile::new_in(parent)?;
+    staged.write_all(contents.as_bytes())?;
+    staged.as_file().set_permissions(permissions)?;
+    staged.as_file().sync_all()?;
+    Ok((staged, destination))
+}
+
 pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs) -> Result<()> {
     let mut validator_files = Vec::new();
     collect_rs_files(validators_root, &mut validator_files)
@@ -38,6 +61,7 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
     let mut validators = BTreeMap::<String, ValidatorInfo>::new();
     let mut displays = BTreeMap::<String, DisplayInfo>::new();
 
+    let mut sources = Vec::new();
     for file in &validator_files {
         let source = fs::read_to_string(file)
             .with_context(|| format!("Failed to read validator file {}", file.display()))?;
@@ -46,6 +70,11 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
 
         collect_validator_info(file, &parsed, &mut validators);
         collect_display_info(file, &parsed, &mut displays)?;
+
+        // syn strips these prefixes before proc_macro2 assigns byte offsets.
+        let prefix_len = source.len() - source.trim_start_matches('\u{feff}').len()
+            + parsed.shebang.as_deref().map_or(0, str::len);
+        sources.push((file, source, prefix_len));
     }
 
     let templates = collect_ftl_templates(ftl_root)?;
@@ -106,13 +135,9 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
     }
 
     let mut updated_impls = 0usize;
-    let mut changed_files = 0usize;
+    let mut pending = Vec::new();
 
-    for file in &validator_files {
-        let source = fs::read_to_string(file)
-            .with_context(|| format!("Failed to read validator file {}", file.display()))?;
-        let line_starts = line_start_offsets(&source);
-
+    for (file, source, prefix_len) in sources {
         let mut replacements = Vec::<Replacement>::new();
 
         for (type_name, target) in targets
@@ -129,13 +154,13 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
                         )
                     })?;
 
-            let write_call = build_write_call(&format_literal, &args);
+            let write_call = build_write_call(&target.display.formatter, &format_literal, &args);
             let span_context = format!(
                 "Failed to map write! span for {} in {}",
                 type_name,
                 file.display()
             );
-            let (start, end) = span_to_byte_range(target.display.write_span, &line_starts, &source)
+            let (start, end) = span_to_byte_range(target.display.write_span, prefix_len, &source)
                 .context(span_context)?;
 
             if write_call_changed(&source[start..end], &write_call) {
@@ -150,18 +175,35 @@ pub fn run_with_roots(validators_root: &Path, ftl_root: &Path, options: SyncArgs
 
         if !replacements.is_empty() {
             updated_impls += replacements.len();
-            changed_files += 1;
-
-            if !options.check {
+            let staged = if options.check {
+                None
+            } else {
                 let rendered = apply_replacements(&source, &replacements);
-                fs::write(file, rendered)
-                    .with_context(|| format!("Failed to write {}", file.display()))?;
-            }
+                Some(
+                    stage_update(file, &rendered)
+                        .with_context(|| format!("Failed to stage {}", file.display()))?,
+                )
+            };
+            pending.push((file, staged, replacements));
+        }
+    }
 
-            if options.verbose {
-                for replacement in &replacements {
-                    println!("updated {} ({})", replacement.type_name, file.display());
-                }
+    // All conversions and staged writes must succeed before replacing any source.
+    let changed_files = pending.len();
+    for (file, staged, replacements) in pending {
+        if let Some((temp, destination)) = staged {
+            temp.persist(destination)
+                .with_context(|| format!("Failed to replace {}", file.display()))?;
+        }
+
+        if options.verbose {
+            let action = if options.check {
+                "would update"
+            } else {
+                "updated"
+            };
+            for replacement in &replacements {
+                println!("{action} {} ({})", replacement.type_name, file.display());
             }
         }
     }

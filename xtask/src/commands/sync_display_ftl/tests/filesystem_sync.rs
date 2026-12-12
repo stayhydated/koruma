@@ -55,13 +55,12 @@
 
 
     #[test]
-    fn workspace_wrapper_and_root_paths_are_reachable() {
-        let root = stayhydated_xtask::workspace_root_from_xtask_manifest().unwrap();
-        assert!(root.ends_with("koruma"));
-        let _ = run(SyncArgs {
+    fn workspace_display_messages_match_english_templates() {
+        run(SyncArgs {
             check: true,
             verbose: false,
-        });
+        })
+        .expect("run cargo xtask sync-display-ftl to update validator messages");
     }
 
     #[test]
@@ -114,7 +113,13 @@ impl std::fmt::Display for MissingMessageValidation {
         let validator_file = validators_root.join("sample.rs");
         let ftl_file = ftl_root.join("sample.ftl");
         write_file(&validator_file, fixture_validator_source());
-        write_file(&ftl_file, "example_validation = Unknown { $missing }.");
+        let first_file = validators_root.join("first.rs");
+        let first_source = fixture_validator_source().replace("ExampleValidation", "FirstValidation");
+        write_file(&first_file, &first_source);
+        write_file(
+            &ftl_file,
+            "first_validation = Updated.\nexample_validation = Unknown { $missing }.",
+        );
 
         let err = run_with_roots(
             &validators_root,
@@ -125,8 +130,124 @@ impl std::fmt::Display for MissingMessageValidation {
             },
         )
         .expect_err("placeholder resolution should fail");
+        assert_eq!(fs::read_to_string(first_file).unwrap(), first_source);
         assert!(
             err.to_string()
                 .contains("Failed to convert FTL template for ExampleValidation")
         );
+    }
+
+    #[test]
+    fn sync_preserves_surrounding_source_with_unicode() {
+        let (_tmp, validators_root, ftl_root, validator_file) = create_sync_fixture();
+        let source = format!("\u{feff}{}", fixture_validator_source())
+            .replace(r#""Wrong {}", self.min"#, r#""Café""#);
+        write_file(&validator_file, &source);
+        write_file(&ftl_root.join("sample.ftl"), "example_validation = Déjà vu.");
+        let sync = |check| run_with_roots(&validators_root, &ftl_root, SyncArgs { check, verbose: false });
+
+        sync(false).expect("sync should handle Unicode in the old message");
+        assert_eq!(
+            fs::read_to_string(&validator_file).unwrap(),
+            source.replace("Café", "Déjà vu.")
+        );
+        sync(true).expect("the new Unicode message should already be in sync");
+    }
+
+    #[test]
+    fn sync_keeps_the_original_formatter_name() {
+        let (_tmp, validators_root, ftl_root, validator_file) = create_sync_fixture();
+        let source = fixture_validator_source()
+            .replace("f: &mut", "out: &mut")
+            .replace("write!(f,", "write!(out,");
+        write_file(&validator_file, &source);
+
+        run_with_roots(&validators_root, &ftl_root, SyncArgs { check: false, verbose: false })
+            .expect("sync should preserve the formatter");
+        let updated = fs::read_to_string(validator_file).unwrap();
+        assert!(compact_ws(&updated).contains("write!(out,\"Value{}and{}.\",self.min,self.actual)"));
+    }
+
+    #[test]
+    fn duplicate_english_messages_are_reported_before_sync() {
+        let (_tmp, validators, ftl, file) = create_sync_fixture();
+        write_file(
+            &ftl.join("sample.ftl"),
+            "example_validation = First.\nexample_validation = Second.",
+        );
+        for check in [true, false] {
+            let err = run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false })
+                .expect_err("duplicate messages should be rejected");
+            let message = err.to_string();
+            assert!(message.contains("example_validation") && message.contains("sample.ftl"), "{message}");
+        }
+        assert_eq!(fs::read_to_string(file).unwrap(), fixture_validator_source());
+    }
+
+    #[test]
+    fn sync_does_not_change_earlier_files_when_a_later_file_is_read_only() {
+        let (_tmp, validators, ftl, last) = create_sync_fixture();
+        let first = validators.join("first.rs");
+        let source = fixture_validator_source().replace("ExampleValidation", "FirstValidation");
+        write_file(&first, &source);
+        write_file(
+            &ftl.join("sample.ftl"),
+            "first_validation = First.\nexample_validation = Second.",
+        );
+        let original = fs::metadata(&last).unwrap().permissions();
+        let mut readonly = original.clone();
+        readonly.set_readonly(true);
+        fs::set_permissions(&last, readonly).unwrap();
+
+        let result = run_with_roots(&validators, &ftl, SyncArgs { check: false, verbose: false });
+        fs::set_permissions(&last, original).unwrap();
+        assert!(result.unwrap_err().to_string().contains("sample.rs"));
+        assert_eq!(fs::read_to_string(first).unwrap(), source);
+        assert_eq!(fs::read_to_string(last).unwrap(), fixture_validator_source());
+        assert_eq!(fs::read_dir(validators).unwrap().count(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_preserves_symlinks_and_target_permissions() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+
+        let (tmp, validators, ftl, file) = create_sync_fixture();
+        let target = tmp.path().join("original.rs");
+        fs::rename(&file, &target).unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o640)).unwrap();
+        symlink(&target, &file).unwrap();
+
+        run_with_roots(&validators, &ftl, SyncArgs { check: false, verbose: false }).unwrap();
+        assert_eq!(fs::read_link(file).unwrap(), target);
+        assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o640);
+        assert!(fs::read_to_string(target).unwrap().contains("Value {} and {}."));
+    }
+
+    #[test]
+    fn sync_detects_drift_in_each_english_ip_label() {
+        let tmp = tempfile::tempdir().unwrap();
+        let validators = tmp.path().join("validators");
+        let ftl = tmp.path().join("ftl");
+        let collection = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/koruma-collection");
+        let source = fs::read_to_string(collection.join("src/validators/format/ip.rs")).unwrap();
+        let catalog = fs::read_to_string(
+            collection.join("i18n/en/koruma-collection/format.ftl"),
+        ).unwrap();
+        let file = validators.join("ip.rs");
+        write_file(&file, &source);
+        write_file(&ftl.join("format.ftl"), &catalog);
+        let sync = |check| run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false });
+        sync(true).expect("the unmodified selector should match IpKind");
+
+        for arm in ["[v4]", "[v6]", "*[other]"] {
+            let changed = catalog.replace(arm, &format!("{arm} changed"));
+            write_file(&ftl.join("format.ftl"), &changed);
+            for check in [true, false] {
+                let error = sync(check).expect_err("a label cannot be fixed by rewriting write!");
+                let message = format!("{error:#}");
+                assert!(message.contains("ip_validation") && message.contains("IpKind"), "{message}");
+            }
+            assert_eq!(fs::read_to_string(&file).unwrap(), source);
+        }
     }

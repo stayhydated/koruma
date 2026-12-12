@@ -9,14 +9,14 @@ Default features include `Display` messages and every validator marked `default`
 
 ```toml
 [dependencies]
-koruma = "0.13"
-koruma-collection = "0.13"
+koruma = "0.15"
+koruma-collection = "0.15"
 ```
 
 Enable every optional validator and type integration with `full`:
 
 ```toml
-koruma-collection = { version = "0.13", features = ["full"] }
+koruma-collection = { version = "0.15", features = ["full"] }
 ```
 
 ## Choose features

@@ -6038,8 +6038,10 @@ version = "0.14.0"
 dependencies = [
  "anyhow",
  "clap",
+ "es-fluent",
  "fluent-syntax",
  "heck",
+ "koruma-collection",
  "proc-macro2",
  "quote",
  "stayhydated-xtask",

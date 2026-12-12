@@ -23,8 +23,12 @@ generators read `book/src`, and the site build reads `web`. Use
 ## Synchronizing validator messages
 
 Run `cargo xtask sync-display-ftl --check --verbose` to preview pending changes.
-Each English message ID must be unique within its file. In update mode, the
-command stages replacements beside their destinations before changing any
+Each English message ID must be unique within its file. For `ip_validation`,
+the command also checks each English selector label against `IpKind`'s
+`Display` output. If a label changes, update `IpKind` in `format/ip.rs` to
+match the English template before rerunning the command.
+
+In update mode, the command stages replacements beside their destinations before changing any
 source files. If staging fails, fix the reported error and rerun the command.
 Each replacement is atomic individually. If a final rename fails, earlier
 replacements may already have succeeded.

@@ -5,7 +5,9 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, anyhow};
+use es_fluent::EsFluentChoice as _;
 use fluent_syntax::{ast, parser};
+use koruma_collection::format::IpKind;
 
 use super::types::TemplatePart;
 
@@ -64,6 +66,11 @@ pub fn collect_ftl_templates(
                 continue;
             };
 
+            if namespace == "format" && message.id.name == "ip_validation" {
+                check_ip_kind_labels(&pattern)
+                    .with_context(|| format!("ip_validation in {}", path.display()))?;
+            }
+
             let template = template_from_pattern(&pattern).with_context(|| {
                 format!(
                     "Unrecognized message pattern for '{}' in {}",
@@ -77,6 +84,50 @@ pub fn collect_ftl_templates(
     }
 
     Ok(templates)
+}
+
+// The generated write! delegates the entire selector to IpKind::fmt, so comparing
+// the format string alone cannot detect a translation change inside an arm.
+fn check_ip_kind_labels(pattern: &ast::Pattern<String>) -> Result<()> {
+    let variants = pattern
+        .elements
+        .iter()
+        .find_map(|element| match element {
+            ast::PatternElement::Placeable {
+                expression:
+                    ast::Expression::Select {
+                        selector: ast::InlineExpression::VariableReference { id },
+                        variants,
+                    },
+            } if id.name == "kind" => Some(variants),
+            _ => None,
+        })
+        .context("expected a $kind selector for IpKind")?;
+
+    // IpKind::Any currently resolves through the default arm.
+    let fallback = variants
+        .iter()
+        .find(|arm| arm.default)
+        .context("missing fallback for IpKind")?;
+    for kind in [IpKind::Any, IpKind::V4, IpKind::V6] {
+        let key = kind.as_fluent_choice();
+        let arm = variants
+            .iter()
+            .find(|arm| match &arm.key {
+                ast::VariantKey::Identifier { name } => name == key.as_str(),
+                ast::VariantKey::NumberLiteral { .. } => false,
+            })
+            .unwrap_or(fallback);
+        let [ast::PatternElement::TextElement { value }] = arm.value.elements.as_slice() else {
+            anyhow::bail!("expected a plain text label for IpKind::{kind:?}");
+        };
+        if *value != kind.to_string() {
+            anyhow::bail!(
+                "English $kind label {value:?} differs from the Display text for IpKind::{kind:?} ({kind})"
+            );
+        }
+    }
+    Ok(())
 }
 
 pub fn template_from_pattern(pattern: &ast::Pattern<String>) -> Result<Vec<TemplatePart>> {

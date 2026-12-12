@@ -223,3 +223,31 @@ impl std::fmt::Display for MissingMessageValidation {
         assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o640);
         assert!(fs::read_to_string(target).unwrap().contains("Value {} and {}."));
     }
+
+    #[test]
+    fn sync_detects_drift_in_each_english_ip_label() {
+        let tmp = tempfile::tempdir().unwrap();
+        let validators = tmp.path().join("validators");
+        let ftl = tmp.path().join("ftl");
+        let collection = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/koruma-collection");
+        let source = fs::read_to_string(collection.join("src/validators/format/ip.rs")).unwrap();
+        let catalog = fs::read_to_string(
+            collection.join("i18n/en/koruma-collection/format.ftl"),
+        ).unwrap();
+        let file = validators.join("ip.rs");
+        write_file(&file, &source);
+        write_file(&ftl.join("format.ftl"), &catalog);
+        let sync = |check| run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false });
+        sync(true).expect("the unmodified selector should match IpKind");
+
+        for arm in ["[v4]", "[v6]", "*[other]"] {
+            let changed = catalog.replace(arm, &format!("{arm} changed"));
+            write_file(&ftl.join("format.ftl"), &changed);
+            for check in [true, false] {
+                let error = sync(check).expect_err("a label cannot be fixed by rewriting write!");
+                let message = format!("{error:#}");
+                assert!(message.contains("ip_validation") && message.contains("IpKind"), "{message}");
+            }
+            assert_eq!(fs::read_to_string(&file).unwrap(), source);
+        }
+    }

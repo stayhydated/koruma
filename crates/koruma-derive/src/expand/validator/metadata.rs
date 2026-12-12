@@ -127,11 +127,19 @@ fn dereference_scalar_value(mut value: TokenStream2, mut ty: &Type) -> TokenStre
 
 pub(super) fn simple_type_name(ty: &Type) -> Option<String> {
     match ty {
-        Type::Path(path) if path.qself.is_none() && path.path.segments.len() == 1 => path
-            .path
-            .segments
-            .first()
-            .map(|segment| segment.ident.to_string()),
+        Type::Path(path) if path.qself.is_none() => {
+            let segments = &path.path.segments;
+            if segments.len() == 1
+                || segments
+                    .iter()
+                    .map(|segment| &segment.ident)
+                    .eq(["std", "string", "String"])
+            {
+                Some(segments.last()?.ident.to_string())
+            } else {
+                None
+            }
+        },
         Type::Reference(reference) => simple_type_name(&reference.elem),
         _ => None,
     }

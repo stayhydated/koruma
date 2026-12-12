@@ -1,6 +1,10 @@
 use koruma_derive::validator;
 use renamed_koruma::{ValidatorMetadata as _, ValidatorParamValue};
 
+mod custom {
+    pub struct String;
+}
+
 #[validator]
 pub struct BorrowedParameters<'a> {
     enabled: &'a bool,
@@ -15,6 +19,9 @@ pub struct BorrowedParameters<'a> {
     text: &'a String,
     nested_text: &'a &'a String,
     optional_text: Option<&'a &'a String>,
+    qualified: std::string::String,
+    optional_qualified: Option<&'a ::std::string::String>,
+    custom: custom::String,
     bytes: &'a [u8],
     #[koruma(skip_capture)]
     actual: Option<i32>,
@@ -56,6 +63,9 @@ pub fn main() {
         .text(&text)
         .nested_text(&nested_text)
         .optional_text(&optional_text)
+        .qualified(String::from("qualified"))
+        .optional_qualified(&text)
+        .custom(custom::String)
         .bytes(&bytes)
         .build();
     assert!(validator.actual().is_none());
@@ -79,6 +89,11 @@ pub fn main() {
             &ValidatorParamValue::String(text.clone()),
             &ValidatorParamValue::String(nested_text.clone()),
             &ValidatorParamValue::String(optional_text.clone()),
+            &ValidatorParamValue::String(String::from("qualified")),
+            &ValidatorParamValue::String(text.clone()),
+            &ValidatorParamValue::Opaque {
+                type_name: core::any::type_name::<custom::String>(),
+            },
             &ValidatorParamValue::Opaque {
                 type_name: core::any::type_name::<&[u8]>(),
             },

@@ -25,7 +25,12 @@ use template::{
 use types::{DisplayInfo, Replacement, SyncTarget, ValidatorInfo};
 
 pub fn run(options: SyncArgs) -> Result<()> {
-    let workspace_root = stayhydated_xtask::workspace_root_from_xtask_manifest()?;
+    let workspace_root = cargo_metadata::MetadataCommand::new()
+        .no_deps()
+        .exec()
+        .context("failed to read cargo metadata from the current workspace")?
+        .workspace_root
+        .into_std_path_buf();
     let validators_root = workspace_root.join("crates/koruma-collection/src/validators");
     let ftl_root = workspace_root.join("crates/koruma-collection/i18n/en/koruma-collection");
 

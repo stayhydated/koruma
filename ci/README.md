@@ -4,8 +4,8 @@ Run `just quality` for non-mutating repository checks and
 `.github/scripts/check-features.sh` for the isolated consumer checks. CI uses
 project-maintained rumdl, typos and cargo-deny Actions, checksum-verified Taplo
 and ShellCheck installation, and the official actionlint image. Local checks
-use the same pinned tool versions specified in the workflow. CI selects latest
-stable Rust explicitly while preserving the repository's local toolchain file.
+use the same pinned tool versions specified in the workflow. CI pins Rust to
+the same patch release as `rust-toolchain.toml`.
 
 `feature-consumer` declares its own workspace and lockfile. Each feature case
 runs separately with `--no-default-features --locked`, so workspace tests and

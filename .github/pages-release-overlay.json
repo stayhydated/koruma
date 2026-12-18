@@ -1,0 +1,6 @@
+{
+  "v0.15.0": {
+    "commit": "36621abc8121831aa50b2a902faf6583c84cd483",
+    "patch": ".github/pages-overlays/v0.15.0-locale-picker.patch"
+  }
+}

@@ -17,7 +17,7 @@ es-fluent-manager-embedded = { workspace = true }
 iso-types = { workspace = true }
 koruma = { features = [ "internal-showcase", "derive", "fluent" ], workspace = true }
 koruma-collection = { features = [ "internal-showcase" ], workspace = true }
-stayhydated-dioxus = { workspace = true }
+stayhydated-dioxus = { features = [ "locale-picker" ], workspace = true }
 stayhydated-site = { workspace = true }
 unic-langid = { workspace = true }
 

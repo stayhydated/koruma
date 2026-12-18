@@ -2,7 +2,7 @@ use crate::pages::i18n::{DemoLanguage, DioxusShowcaseMessage};
 use dioxus::prelude::*;
 use es_fluent_manager_dioxus::use_i18n;
 use iso_types::IntoEnumIterator as _;
-use stayhydated_dioxus::select;
+use stayhydated_dioxus::{locale, select};
 
 #[component]
 pub(crate) fn DemoLanguageSwitcher() -> Element {
@@ -29,9 +29,7 @@ pub(crate) fn DemoLanguageSwitcher() -> Element {
         }
     });
 
-    let items = DemoLanguage::iter()
-        .map(|language| select::SelectItem::new(language, i18n.localize_message(&language)))
-        .collect::<Vec<_>>();
+    let items = use_hook(|| locale::items(DemoLanguage::iter()));
     let on_value_change = move |next_language: Option<DemoLanguage>| {
         let Some(next_language) = next_language else {
             return;
@@ -46,10 +44,11 @@ pub(crate) fn DemoLanguageSwitcher() -> Element {
     };
 
     rsx! {
-        div { class: "locale-switcher-dropdown",
+        div { class: "locale-switcher-dropdown", lang: selected.code(),
             span { class: "locale-label", "{language_label}" }
             select::SearchableSelect::<DemoLanguage> {
                 items,
+                option_language: |language: DemoLanguage| language.code(),
                 aria_label: language_label,
                 placeholder: search_placeholder,
                 empty_message,
@@ -57,5 +56,36 @@ pub(crate) fn DemoLanguageSwitcher() -> Element {
                 on_value_change,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_configured_language_has_an_endonym() {
+        let options = locale::items(DemoLanguage::iter());
+
+        for option in &options {
+            assert_ne!(
+                option.label,
+                option.value.code(),
+                "missing endonym for {}",
+                option.value.code()
+            );
+        }
+        let label = |language| {
+            options
+                .iter()
+                .find(|option| option.value == language)
+                .expect("demo must configure this locale")
+                .label
+                .as_str()
+        };
+        assert_eq!(label(DemoLanguage::EnUs), "English");
+        assert_eq!(label(DemoLanguage::FrFr), "Français");
+        assert_ne!(label(DemoLanguage::ZhCn), label(DemoLanguage::ZhTw));
+        assert_ne!(label(DemoLanguage::PtBr), label(DemoLanguage::PtPt));
     }
 }

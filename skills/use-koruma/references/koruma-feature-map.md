@@ -23,7 +23,7 @@ feature, `Koruma`, `KorumaAllDisplay`, and `#[validator]`. Enable `fluent` with 
 Use `koruma-collection` for built-in validators:
 
 - `fmt` (default): `Display` messages.
-- `full`: optional validators plus `SmallVec` and `rust_decimal::Decimal` support.
+- `full`: optional validators plus SmallVec 2 (`SmallVec<T, N>`) and `rust_decimal::Decimal` support.
 - `fluent`: es-fluent messages and `koruma/fluent`.
 - `full-fluent`: `full` and `fluent`.
 - Individual capabilities: `credit-card`, `email`, `phone-number`, `regex`, `url`,

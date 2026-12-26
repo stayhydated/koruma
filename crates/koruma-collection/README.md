@@ -30,7 +30,7 @@ when default features are disabled.
 | `phone-number` | No | Enables `format::PhoneNumberValidation` through `phonenumber`. |
 | `regex` | No | Enables `string::PatternValidation` with compiled regular expressions. |
 | `rust_decimal` | No | Implements `numeric::Numeric` for `rust_decimal::Decimal`. |
-| `smallvec` | No | Implements `collection::HasLen` for `smallvec::SmallVec`. |
+| `smallvec` | No | Implements `collection::HasLen` for SmallVec 2 (`SmallVec<T, N>`) with any allocator. |
 | `url` | No | Enables `format::UrlValidation` through `url`. |
 
 ## Example

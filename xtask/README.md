@@ -33,11 +33,13 @@ Run `cargo xtask sync-display-ftl --check --verbose` to preview pending changes.
 Sync can repair a stale field reference in a `write!` call as long as the Rust
 source and format string still parse and the template placeholders resolve.
 
-Each English message ID must be unique within its file. For `ip_validation`,
-the command also checks each English selector label against `IpKind`'s
-`Display` output. If a label changes, update `IpKind` in `format/ip_kind.rs` to
-match the English template before rerunning the command. The all-features
-tests check that the selector keys match the Fluent derive.
+Each English message ID must be unique within its file. Use plain variables
+for placeholders. Sync rejects Fluent selectors except for `$kind` in
+`format.ftl`'s `ip_validation` message, where `IpKind`'s `Display` implementation
+supplies the labels. Sync checks every occurrence against that implementation.
+If a label changes, update `format/ip_kind.rs` to match the English template
+before rerunning the command. The all-features tests check that the selector
+keys match the Fluent derive.
 
 In update mode, the command stages replacements beside their destinations before changing any
 source files. If staging fails, fix the reported error and rerun the command.

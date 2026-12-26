@@ -65,10 +65,8 @@ pub fn collect_ftl_templates(
                 continue;
             };
 
-            if namespace == "format" && message.id.name == "ip_validation" {
-                check_ip_kind_labels(&pattern)
-                    .with_context(|| format!("ip_validation in {}", path.display()))?;
-            }
+            check_selectors(&namespace, &message.id.name, &pattern)
+                .with_context(|| format!("{} in {}", message.id.name, path.display()))?;
 
             let template = template_from_pattern(&pattern).with_context(|| {
                 format!(
@@ -99,24 +97,34 @@ fn ip_kind_keys_match_fluent_choices() {
     }
 }
 
-// The generated write! delegates the entire selector to IpKind::fmt, so comparing
-// the format string alone cannot detect a translation change inside an arm.
-fn check_ip_kind_labels(pattern: &ast::Pattern<String>) -> Result<()> {
-    let variants = pattern
-        .elements
-        .iter()
-        .find_map(|element| match element {
-            ast::PatternElement::Placeable {
-                expression:
-                    ast::Expression::Select {
-                        selector: ast::InlineExpression::VariableReference { id },
-                        variants,
-                    },
-            } if id.name == "kind" => Some(variants),
-            _ => None,
-        })
-        .context("expected a $kind selector for IpKind")?;
+// A write! placeholder can represent a selector only when the argument's
+// Display implementation supplies the same text as each possible arm.
+fn check_selectors(namespace: &str, message: &str, pattern: &ast::Pattern<String>) -> Result<()> {
+    let is_ip = namespace == "format" && message == "ip_validation";
+    let mut found_kind = false;
+    for element in &pattern.elements {
+        let ast::PatternElement::Placeable {
+            expression: ast::Expression::Select { selector, variants },
+        } = element
+        else {
+            continue;
+        };
 
+        if !is_ip
+            || !matches!(selector, ast::InlineExpression::VariableReference { id } if id.name == "kind")
+        {
+            anyhow::bail!("unsupported Fluent selector for Display");
+        }
+        check_ip_kind_labels(variants)?;
+        found_kind = true;
+    }
+    if is_ip && !found_kind {
+        anyhow::bail!("expected a $kind selector for IpKind");
+    }
+    Ok(())
+}
+
+fn check_ip_kind_labels(variants: &[ast::Variant<String>]) -> Result<()> {
     // IpKind::Any currently resolves through the default arm.
     let fallback = variants
         .iter()

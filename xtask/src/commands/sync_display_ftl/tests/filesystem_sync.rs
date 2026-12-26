@@ -225,6 +225,29 @@ impl std::fmt::Display for MissingMessageValidation {
     }
 
     #[test]
+    fn sync_rejects_a_selector_that_display_would_reduce_to_its_argument() {
+        let (_tmp, validators, ftl, file) = create_sync_fixture();
+        let catalog = r#"
+example_validation = Wrong { $min ->
+    [one] item
+   *[other] items
+}
+"#;
+        // Check mode would see a matching write! and update mode would overwrite it.
+        for (check, prefix) in [(true, "Wrong"), (false, "Changed")] {
+            write_file(&ftl.join("sample.ftl"), &catalog.replace("Wrong", prefix));
+            let error = run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false })
+                .expect_err("the existing Wrong {} format string loses both selector arms");
+            let message = format!("{error:#}");
+            assert!(
+                message.contains("example_validation") && message.contains("selector"),
+                "{message}"
+            );
+            assert_eq!(fs::read_to_string(&file).unwrap(), fixture_validator_source());
+        }
+    }
+
+    #[test]
     fn sync_detects_drift_in_each_english_ip_label() {
         let tmp = tempfile::tempdir().unwrap();
         let validators = tmp.path().join("validators");
@@ -240,8 +263,13 @@ impl std::fmt::Display for MissingMessageValidation {
         let sync = |check| run_with_roots(&validators, &ftl, SyncArgs { check, verbose: false });
         sync(true).expect("the unmodified selector should match IpKind");
 
-        for arm in ["[v4]", "[v6]", "*[other]"] {
-            let changed = catalog.replace(arm, &format!("{arm} changed"));
+        let repeated = catalog.replace(
+            "} address.",
+            "} address { $kind ->\n       *[other] changed\n    }.",
+        );
+        let changed_labels = ["[v4]", "[v6]", "*[other]"]
+            .map(|arm| catalog.replace(arm, &format!("{arm} changed")));
+        for changed in changed_labels.into_iter().chain([repeated]) {
             write_file(&ftl.join("format.ftl"), &changed);
             for check in [true, false] {
                 let error = sync(check).expect_err("a label cannot be fixed by rewriting write!");

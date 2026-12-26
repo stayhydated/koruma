@@ -95,7 +95,7 @@ pub struct Customer {
 
 /// A nested struct representing account settings.
 /// Uses EsFluent-based validators for i18n support.
-#[derive(Clone, Koruma)]
+#[derive(Clone, Koruma, koruma::KorumaAllFluent)]
 pub struct AccountSettings {
     #[koruma(PositiveNumberValidation::<_>)]
     pub max_login_attempts: i32,
@@ -106,7 +106,7 @@ pub struct AccountSettings {
 
 /// A nested struct with a nested AccountSettings field.
 /// Demonstrates `#[koruma(nested)]` for EsFluent-based error messages.
-#[derive(Koruma)]
+#[derive(Koruma, koruma::KorumaAllFluent)]
 pub struct Account {
     #[koruma(IsEvenNumberValidation::<_>)]
     pub id: i32,

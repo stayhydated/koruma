@@ -157,6 +157,10 @@ fn validate_validator_macro_input(input: &syn::ItemStruct) -> syn::Result<()> {
 /// `unwrapped(...)` target selectors for optional values, plus `skip`, `nested`,
 /// and field-level `newtype` modifiers. Struct-level options include `try_new`,
 /// `try_from`, and `newtype`.
+///
+/// Both `nested` and field-level `newtype` call `ValidateExt::validate` on the
+/// child, even if it has an inherent method named `validate`. The derive resolves
+/// `ValidateExt` and `ValidationError` through the Koruma facade.
 #[proc_macro_derive(Koruma, attributes(koruma))]
 pub fn derive_koruma(input: TokenStream) -> TokenStream {
     into_proc_macro_stream(derive_koruma_macro(input.into()))
@@ -202,6 +206,10 @@ fn derive_koruma_all_display_macro(input: TokenStream2) -> syn::Result<TokenStre
 /// Place this alongside `#[derive(Koruma)]` to generate `FluentMessage` implementations
 /// for the `{Struct}{Field}KorumaValidatorRef` enums returned by the `all()` method.
 /// Each variant delegates to its inner validator's `FluentMessage` implementation.
+///
+/// The aggregate message joins nonempty field messages with newlines. For
+/// `nested` and `newtype` fields, the child error must implement `FluentMessage`.
+/// Missing optional children and element-only failures contribute no lines.
 ///
 /// Requires the `fluent` feature to be enabled.
 ///

@@ -20,6 +20,18 @@ struct Item {
     value: i32,
 }
 
+#[derive(Koruma, KorumaAllFluent)]
+struct Parent {
+    #[koruma(nested)]
+    item: Item,
+    #[koruma(nested)]
+    other: Option<Item>,
+}
+
 fn main() {
-    let _ = Item { value: 1 }.validate();
+    let _ = Parent {
+        item: Item { value: 1 },
+        other: None,
+    }
+    .validate();
 }

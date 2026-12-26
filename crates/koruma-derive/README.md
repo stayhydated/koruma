@@ -23,6 +23,10 @@ The [macro API reference][api] owns the attribute syntax and generated API
 contracts. Use the facade's [complete custom-validator example][facade-example]
 for application usage.
 
+For `#[koruma(nested)]` and `#[koruma(newtype)]` fields, the derive calls
+`ValidateExt::validate` directly. A handwritten child can keep its own inherent
+`validate` method without changing the parent's validation.
+
 ## Features
 
 No features are enabled by default.

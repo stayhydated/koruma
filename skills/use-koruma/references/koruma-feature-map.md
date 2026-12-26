@@ -104,11 +104,12 @@ Derive `KorumaAllFluent` when those values must implement `es_fluent::FluentMess
 `koruma/fluent`, derive or implement `FluentMessage` for custom validators, and render through
 an application-owned localizer.
 
-Aggregate Fluent strings include direct, nested, and newtype messages, joined with newlines. They
-omit `each(...)` failures so callers can preserve element indices. Localize the values returned by
-each element error's `all()` or typed accessors. When a type has an `each(...)`-only field, use
-that element-level path instead of deriving aggregate `KorumaAllFluent`; add a meaningful direct
-field rule when aggregate rendering is required.
+Derive `KorumaAllFluent` on the parent and child, or implement `FluentMessage` on the child
+error. Aggregate Fluent strings join nonempty direct, nested, and newtype messages with
+newlines. They omit `each(...)` failures so callers can preserve element indices.
+Localize the values returned by each element error's `all()` or typed accessors. When a type
+has an `each(...)`-only field, use that element-level path. Add a meaningful direct field rule
+when aggregate rendering is required.
 
 For built-in localized messages, enable `koruma-collection/fluent` or `full-fluent`.
 
@@ -120,8 +121,9 @@ In a regular parent struct, the generated nested accessor returns `Option<&Child
 required and optional child fields. It is `Some` only when the child produced errors. An optional
 child also skips validation for `None`.
 
-A handwritten `ValidateExt` implementation must use
-`type Error: ValidationError + Default`.
+For handwritten children, implement `ValidateExt` with a `ValidationError + Default` error
+that also supports the parent's derived `Debug`. Nested and newtype fields call
+`ValidateExt::validate` even when an inherent `validate` method exists.
 
 A struct-level newtype whose single field uses nested delegation stores that inner error directly;
 this is part of the wrapper's transparent error surface.

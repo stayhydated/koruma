@@ -19,6 +19,19 @@ struct Child {
     value: i32,
 }
 
+// Neither ValidateExt nor ValidationError is imported by this consumer.
+pub struct ManualChild(Child);
+
+impl renamed_koruma::ValidateExt for ManualChild {
+    type Error = ChildKorumaValidationError;
+
+    fn validate(&self) -> Result<(), Self::Error> {
+        self.0.validate()
+    }
+}
+
+impl renamed_koruma::NewtypeValidation for ManualChild {}
+
 #[derive(Koruma)]
 #[koruma(newtype)]
 pub struct ChildId {
@@ -36,6 +49,10 @@ struct Parent {
     required_id: ChildId,
     #[koruma(newtype)]
     optional_id: Option<ChildId>,
+    #[koruma(nested)]
+    manual_child: ManualChild,
+    #[koruma(newtype)]
+    manual_id: Option<ManualChild>,
 }
 
 fn main() {
@@ -44,6 +61,8 @@ fn main() {
         optional_child: None,
         required_id: ChildId { value: 1 },
         optional_id: None,
+        manual_child: ManualChild(Child { value: 1 }),
+        manual_id: Some(ManualChild(Child { value: 2 })),
     }
     .validate();
 }

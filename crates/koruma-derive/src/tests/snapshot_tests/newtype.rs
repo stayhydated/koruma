@@ -68,9 +68,10 @@ fn test_koruma_expansion_newtype_non_optional_with_validators_uses_direct_inner_
     let compact = compact_ws(&pretty_print(expanded));
     assert!(!compact.contains("ifletSome(ref__newtype_value)=self.wrapped"));
     assert!(compact.contains("let__newtype_value=&self.wrapped;"));
-    assert!(compact.contains("ifletErr(newtype_err)=__newtype_value.validate()"));
+    assert!(
+        compact.contains("ifletErr(newtype_err)=::koruma::ValidateExt::validate(__newtype_value)")
+    );
 }
-
 
 #[test]
 fn test_koruma_expansion_struct_newtype_nested_deref_has_no_expect() {

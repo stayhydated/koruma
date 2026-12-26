@@ -199,10 +199,10 @@ pub(crate) fn render_field_error_structs(
                 };
                 let is_empty_check = if field_is_optional {
                     quote! {
-                        self.inner.as_ref().map_or(true, |inner| inner.is_empty())
+                        self.inner.as_ref().is_none_or(#koruma::ValidationError::is_empty)
                     }
                 } else {
-                    quote! { self.inner.is_empty() }
+                    quote! { #koruma::ValidationError::is_empty(&self.inner) }
                 };
                 let deref_impl = if !deref {
                     quote! {}
@@ -280,14 +280,14 @@ pub(crate) fn render_field_error_structs(
                 let inner_push = quote! {
                     self.inner
                         .as_ref()
-                        .filter(|inner| !inner.is_empty())
+                        .filter(|inner| !#koruma::ValidationError::is_empty(*inner))
                         .map(#enum_name::Inner)
                 };
                 let inner_push = if field_is_optional {
                     inner_push
                 } else {
                     quote! {
-                        (!self.inner.is_empty()).then_some(#enum_name::Inner(&self.inner))
+                        (!#koruma::ValidationError::is_empty(&self.inner)).then_some(#enum_name::Inner(&self.inner))
                     }
                 };
                 let inner_field_ty = if field_is_optional {
@@ -311,9 +311,9 @@ pub(crate) fn render_field_error_structs(
                     }
                 };
                 let inner_is_empty_check = if field_is_optional {
-                    quote! { self.inner.as_ref().map_or(true, |inner| inner.is_empty()) }
+                    quote! { self.inner.as_ref().is_none_or(#koruma::ValidationError::is_empty) }
                 } else {
-                    quote! { self.inner.is_empty() }
+                    quote! { #koruma::ValidationError::is_empty(&self.inner) }
                 };
 
                 quote! {

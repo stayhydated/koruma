@@ -59,7 +59,7 @@ pub(crate) fn render_main_error(
     let is_empty_checks: Vec<TokenStream2> = render_plan
         .fields
         .iter()
-        .map(render_main_error_is_empty_check)
+        .map(|field| render_main_error_is_empty_check(field, koruma))
         .collect();
     let is_empty_body = if is_empty_checks.is_empty() {
         quote! { true }
@@ -175,10 +175,15 @@ fn render_main_error_getter(
     }
 }
 
-fn render_main_error_is_empty_check(field: &PlannedMainErrorField<'_>) -> TokenStream2 {
+fn render_main_error_is_empty_check(
+    field: &PlannedMainErrorField<'_>,
+    koruma: &TokenStream2,
+) -> TokenStream2 {
     let field_name = &field.field.name;
     match field.is_empty {
-        PlannedErrorIsEmpty::NestedDirect => quote! { self.#field_name.is_empty() },
+        PlannedErrorIsEmpty::NestedDirect => {
+            quote! { #koruma::ValidationError::is_empty(&self.#field_name) }
+        },
         PlannedErrorIsEmpty::NestedOptional => quote! { self.#field_name.is_none() },
         PlannedErrorIsEmpty::FieldError => quote! { self.#field_name.is_empty() },
     }

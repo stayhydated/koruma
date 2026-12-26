@@ -124,10 +124,10 @@ fn test_koruma_expansion_newtype_try_new_and_try_from() {
     };
 
     let expanded = expand_koruma(input).unwrap();
-    let compact = compact_ws(&pretty_print(expanded));
-    assert!(
-        compact.contains("pubfntry_new(_0:String)->Result<Self,UsernameKorumaValidationError>")
-    );
+    let compact = compact_ws(&expanded.to_string());
+    assert!(compact.contains(
+        "pubfntry_new(_0:String)->::core::result::Result<Self,UsernameKorumaValidationError>"
+    ));
     assert!(compact.contains("implTryFrom<String>forUsername"));
     assert!(compact.contains("implcore::ops::DerefforUsernameKorumaValidationError"));
 }

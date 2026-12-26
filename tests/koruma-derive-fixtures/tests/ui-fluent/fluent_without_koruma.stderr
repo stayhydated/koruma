@@ -17,6 +17,8 @@ error[E0425]: cannot find type `ItemValueKorumaValidationError` in this scope
 error[E0425]: cannot find type `ItemKorumaValidationError` in this scope
   --> tests/ui-fluent/fluent_without_koruma.rs:28:8
    |
+27 | #[derive(KorumaAllFluent)]
+   |          --------------- in this derive macro
 28 | struct Item {
    |        ^^^^ not found in this scope
 

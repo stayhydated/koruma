@@ -119,7 +119,9 @@ impl MultiValidatorItem {
         "Validates all fields of `", "MultiValidatorItem",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), MultiValidatorItemKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), MultiValidatorItemKorumaValidationError> {
         let mut error = MultiValidatorItemKorumaValidationError {
             value: MultiValidatorItemValueKorumaValidationError {
                 number_range_validation: None,
@@ -173,7 +175,9 @@ impl MultiValidatorItem {
 }
 impl ::koruma::ValidateExt for MultiValidatorItem {
     type Error = MultiValidatorItemKorumaValidationError;
-    fn validate(&self) -> Result<(), MultiValidatorItemKorumaValidationError> {
+    fn validate(
+        &self,
+    ) -> ::core::result::Result<(), MultiValidatorItemKorumaValidationError> {
         Self::validate(self)
     }
 }

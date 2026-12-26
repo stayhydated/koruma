@@ -151,7 +151,7 @@ impl<T> Clone for RequiredValidation<T> {
 impl<T> fmt::Debug for RequiredValidation<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("RequiredValidation")
-            .field("actual", &"<skipped>")
+            .field_with("actual", |f| f.write_str("<skipped>"))
             .finish()
     }
 }

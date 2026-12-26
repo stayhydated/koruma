@@ -159,7 +159,9 @@ impl UserProfile {
         "Validates all fields of `", "UserProfile",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), UserProfileKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), UserProfileKorumaValidationError> {
         let mut error = UserProfileKorumaValidationError {
             username: UserProfileUsernameKorumaValidationError {
                 string_length_validation: None,
@@ -217,7 +219,7 @@ impl UserProfile {
 }
 impl ::koruma::ValidateExt for UserProfile {
     type Error = UserProfileKorumaValidationError;
-    fn validate(&self) -> Result<(), UserProfileKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), UserProfileKorumaValidationError> {
         Self::validate(self)
     }
 }

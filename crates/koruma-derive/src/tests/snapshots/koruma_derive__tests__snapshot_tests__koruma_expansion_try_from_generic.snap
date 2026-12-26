@@ -87,7 +87,9 @@ impl<T> Wrapper<T> {
         "Validates all fields of `", "Wrapper",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), WrapperKorumaValidationError<T>> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), WrapperKorumaValidationError<T>> {
         let mut error = WrapperKorumaValidationError {
             _0: Wrapper0KorumaValidationError {
                 generic_range: None,
@@ -120,7 +122,7 @@ impl<T> Wrapper<T> {
 }
 impl<T> ::koruma::ValidateExt for Wrapper<T> {
     type Error = WrapperKorumaValidationError<T>;
-    fn validate(&self) -> Result<(), WrapperKorumaValidationError<T>> {
+    fn validate(&self) -> ::core::result::Result<(), WrapperKorumaValidationError<T>> {
         Self::validate(self)
     }
 }
@@ -139,7 +141,7 @@ impl<T> ::koruma::NewtypeValue for Wrapper<T> {
     }
     fn validate_inner(
         __koruma_newtype_inner_value: &Self::Inner,
-    ) -> Result<(), Self::Error> {
+    ) -> ::core::result::Result<(), Self::Error> {
         let mut error = WrapperKorumaValidationError {
             _0: Wrapper0KorumaValidationError {
                 generic_range: None,
@@ -171,7 +173,7 @@ impl<T> ::koruma::NewtypeValue for Wrapper<T> {
     }
 }
 impl<T> ::koruma::NewtypeTryFromInner for Wrapper<T> {
-    fn try_from_inner(value: Self::Inner) -> Result<Self, Self::Error>
+    fn try_from_inner(value: Self::Inner) -> ::core::result::Result<Self, Self::Error>
     where
         Self: Sized,
     {
@@ -181,7 +183,7 @@ impl<T> ::koruma::NewtypeTryFromInner for Wrapper<T> {
 }
 impl<T> TryFrom<T> for Wrapper<T> {
     type Error = WrapperKorumaValidationError<T>;
-    fn try_from(value: T) -> Result<Self, Self::Error> {
+    fn try_from(value: T) -> ::core::result::Result<Self, Self::Error> {
         let instance = Self(value);
         instance.validate()?;
         Ok(instance)

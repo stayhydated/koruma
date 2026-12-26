@@ -127,7 +127,9 @@ impl OptionalElementPresence {
         "Validates all fields of `", "OptionalElementPresence",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), OptionalElementPresenceKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OptionalElementPresenceKorumaValidationError> {
         let mut error = OptionalElementPresenceKorumaValidationError {
             values: OptionalElementPresenceValuesKorumaValidationError {
                 element_errors: Vec::new(),
@@ -178,7 +180,9 @@ impl OptionalElementPresence {
 }
 impl ::koruma::ValidateExt for OptionalElementPresence {
     type Error = OptionalElementPresenceKorumaValidationError;
-    fn validate(&self) -> Result<(), OptionalElementPresenceKorumaValidationError> {
+    fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OptionalElementPresenceKorumaValidationError> {
         Self::validate(self)
     }
 }

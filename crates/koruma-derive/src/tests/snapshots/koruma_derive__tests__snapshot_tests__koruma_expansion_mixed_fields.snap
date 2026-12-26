@@ -266,7 +266,9 @@ impl ComplexItem {
         "Validates all fields of `", "ComplexItem",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), ComplexItemKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), ComplexItemKorumaValidationError> {
         let mut error = ComplexItemKorumaValidationError {
             age: ComplexItemAgeKorumaValidationError {
                 range_validation: None,
@@ -380,7 +382,7 @@ impl ComplexItem {
 }
 impl ::koruma::ValidateExt for ComplexItem {
     type Error = ComplexItemKorumaValidationError;
-    fn validate(&self) -> Result<(), ComplexItemKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), ComplexItemKorumaValidationError> {
         Self::validate(self)
     }
 }

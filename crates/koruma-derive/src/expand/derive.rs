@@ -128,7 +128,7 @@ pub fn expand_koruma(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
             #try_new_fn
 
             #[doc = concat!("Validates all fields of `", #struct_name_str, "` and returns an error struct containing all validation failures.")]
-            pub fn validate(&self) -> Result<(), #main_error_path> {
+            pub fn validate(&self) -> ::core::result::Result<(), #main_error_path> {
                 let mut error = #error_struct_name {
                     #(#error_defaults),*
                 };
@@ -147,7 +147,7 @@ pub fn expand_koruma(input: DeriveInput) -> Result<TokenStream2, syn::Error> {
         impl #impl_generics #koruma::ValidateExt for #struct_name #ty_generics #where_clause {
             type Error = #main_error_path;
 
-            fn validate(&self) -> Result<(), #main_error_path> {
+            fn validate(&self) -> ::core::result::Result<(), #main_error_path> {
                 Self::validate(self)
             }
         }

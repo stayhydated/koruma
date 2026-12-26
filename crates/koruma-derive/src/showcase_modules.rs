@@ -55,8 +55,8 @@ fn expand_showcase_modules(modules: &[Ident]) -> Result<TokenStream2> {
         quote! { #module::__link_showcase_validators(); }
     });
 
-    // Stable rustc 1.96 still rejects `#[used(linker)]`, so downstream
-    // binaries need a normal referenced symbol to pull inventory sections in.
+    // Until `#[used(linker)]` is stable (rust-lang/rust#93798), downstream
+    // binaries need a referenced symbol to pull inventory sections in.
     Ok(quote! {
         #[cfg(feature = "internal-showcase")]
         #[doc(hidden)]

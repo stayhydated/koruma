@@ -90,7 +90,9 @@ impl Username {
         "Creates a new `", "Username",
         "` instance and validates it.\n\nReturns `Ok(instance)` if all validations pass, or `Err(error)` with the validation failures."
     )]
-    pub fn try_new(_0: String) -> Result<Self, UsernameKorumaValidationError> {
+    pub fn try_new(
+        _0: String,
+    ) -> ::core::result::Result<Self, UsernameKorumaValidationError> {
         let instance = Self(_0);
         instance.validate()?;
         Ok(instance)
@@ -99,7 +101,7 @@ impl Username {
         "Validates all fields of `", "Username",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), UsernameKorumaValidationError> {
+    pub fn validate(&self) -> ::core::result::Result<(), UsernameKorumaValidationError> {
         let mut error = UsernameKorumaValidationError {
             _0: Username0KorumaValidationError {
                 non_empty_string_validation: None,
@@ -132,7 +134,7 @@ impl Username {
 }
 impl ::koruma::ValidateExt for Username {
     type Error = UsernameKorumaValidationError;
-    fn validate(&self) -> Result<(), UsernameKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), UsernameKorumaValidationError> {
         Self::validate(self)
     }
 }

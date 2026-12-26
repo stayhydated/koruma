@@ -253,7 +253,7 @@ fn render_nested_required_validation(
     if operation.direct_storage {
         quote! {
             #nested_assertion
-            if let Err(nested_err) = (#field_ref).validate() {
+            if let Err(nested_err) = #koruma::ValidateExt::validate(#field_ref) {
                 error.#field_name = nested_err;
                 has_error = true;
             }
@@ -261,7 +261,7 @@ fn render_nested_required_validation(
     } else {
         quote! {
             #nested_assertion
-            if let Err(nested_err) = (#field_ref).validate() {
+            if let Err(nested_err) = #koruma::ValidateExt::validate(#field_ref) {
                 error.#field_name = Some(nested_err);
                 has_error = true;
             }
@@ -282,7 +282,7 @@ fn render_nested_optional_validation(
     quote! {
         #nested_assertion
         if let Some(ref __nested_value) = #field_expr {
-            if let Err(nested_err) = __nested_value.validate() {
+            if let Err(nested_err) = #koruma::ValidateExt::validate(__nested_value) {
                 error.#field_name = Some(nested_err);
                 has_error = true;
             }
@@ -317,7 +317,7 @@ fn render_newtype_required_validation(
         );
         let inner_validation = quote! {
             #(#unwrapped_checks)*
-            if let Err(newtype_err) = __newtype_value.validate() {
+            if let Err(newtype_err) = #koruma::ValidateExt::validate(__newtype_value) {
                 #set_inner_error
                 has_error = true;
             }
@@ -333,7 +333,7 @@ fn render_newtype_required_validation(
 
     quote! {
         #newtype_assertion
-        if let Err(newtype_err) = (#field_ref).validate() {
+        if let Err(newtype_err) = #koruma::ValidateExt::validate(#field_ref) {
             #set_inner_error
             has_error = true;
         }
@@ -370,7 +370,7 @@ fn render_newtype_optional_validation(
             #(#full_type_checks)*
             if let Some(ref __newtype_value) = #field_expr {
                 #(#unwrapped_checks)*
-                if let Err(newtype_err) = __newtype_value.validate() {
+                if let Err(newtype_err) = #koruma::ValidateExt::validate(__newtype_value) {
                     #set_inner_error
                     has_error = true;
                 }
@@ -381,7 +381,7 @@ fn render_newtype_optional_validation(
     quote! {
         #newtype_assertion
         if let Some(ref __newtype_value) = #field_expr {
-            if let Err(newtype_err) = __newtype_value.validate() {
+            if let Err(newtype_err) = #koruma::ValidateExt::validate(__newtype_value) {
                 #set_inner_error
                 has_error = true;
             }

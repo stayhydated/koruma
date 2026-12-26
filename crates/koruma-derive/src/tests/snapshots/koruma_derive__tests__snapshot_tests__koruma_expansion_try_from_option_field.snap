@@ -49,7 +49,7 @@ impl OptionalWrapperInnerKorumaValidationError {
             self
                 .inner
                 .as_ref()
-                .filter(|inner| !inner.is_empty())
+                .filter(|inner| !::koruma::ValidationError::is_empty(*inner))
                 .map(OptionalWrapperInnerKorumaValidatorRef::Inner),
         ]
             .into_iter()
@@ -57,7 +57,7 @@ impl OptionalWrapperInnerKorumaValidationError {
     }
     pub fn is_empty(&self) -> bool {
         self.required_validation.is_none()
-            && self.inner.as_ref().map_or(true, |inner| inner.is_empty())
+            && self.inner.as_ref().is_none_or(::koruma::ValidationError::is_empty)
     }
     pub fn has_errors(&self) -> bool {
         !self.is_empty()
@@ -172,7 +172,7 @@ impl OptionalWrapper {
             }
         }
         if let Some(ref __newtype_value) = self.inner {
-            if let Err(newtype_err) = __newtype_value.validate() {
+            if let Err(newtype_err) = ::koruma::ValidateExt::validate(__newtype_value) {
                 error.inner.inner = Some(newtype_err);
                 has_error = true;
             }
@@ -237,7 +237,7 @@ impl ::koruma::NewtypeValue for OptionalWrapper {
             }
         }
         if let Some(ref __newtype_value) = *__koruma_newtype_inner_value {
-            if let Err(newtype_err) = __newtype_value.validate() {
+            if let Err(newtype_err) = ::koruma::ValidateExt::validate(__newtype_value) {
                 error.inner.inner = Some(newtype_err);
                 has_error = true;
             }

@@ -15,6 +15,10 @@ Its public model covers data-field attributes, struct options, validator-struct 
 validator chains, target selectors, and setter metadata. Each supported target accepts one
 `#[koruma(...)]` attribute; multiple validators and modifiers are comma-separated inside it.
 
+The `nested` and field-level `newtype` modifiers describe delegation to
+`ValidateExt::validate`. Tooling can recognize these modifiers without looking
+for an inherent `validate` method on the child type.
+
 The [API reference][api] owns the parser contracts and typed models.
 
 ## Features

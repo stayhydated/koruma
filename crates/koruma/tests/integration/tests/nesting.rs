@@ -182,6 +182,76 @@ fn test_deeply_nested_multiple_levels_invalid() {
     assert!(address_err.street().string_length_validation().is_some());
 }
 
-// ============================================================================
-// Newtype struct validation tests
-// ============================================================================
+#[test]
+fn delegated_validation_uses_the_trait_even_when_inherent_methods_exist() {
+    pub struct Child;
+
+    #[derive(Debug, Default)]
+    pub struct ChildError(bool);
+
+    impl Child {
+        fn validate(&self) -> Result<(), ChildError> {
+            Ok(())
+        }
+    }
+
+    impl koruma::ValidateExt for Child {
+        type Error = ChildError;
+
+        fn validate(&self) -> Result<(), Self::Error> {
+            Err(ChildError(true))
+        }
+    }
+
+    impl koruma::NewtypeValidation for Child {}
+
+    impl ChildError {
+        fn is_empty(&self) -> bool {
+            true
+        }
+    }
+
+    impl koruma::ValidationError for ChildError {
+        fn is_empty(&self) -> bool {
+            !self.0
+        }
+    }
+
+    #[derive(koruma::Koruma)]
+    struct Parent {
+        #[koruma(nested)]
+        required: Child,
+        #[koruma(nested)]
+        optional: Option<Child>,
+    }
+
+    #[derive(koruma::Koruma)]
+    struct Wrappers {
+        #[koruma(newtype)]
+        required: Child,
+        #[koruma(newtype)]
+        optional: Option<Child>,
+    }
+
+    assert!(Child.validate().is_ok());
+    let errors = Parent {
+        required: Child,
+        optional: Some(Child),
+    }
+    .validate()
+    .unwrap_err();
+    assert!(errors.required().is_some());
+    assert!(errors.optional().is_some());
+
+    let errors = Wrappers {
+        required: Child,
+        optional: Some(Child),
+    }
+    .validate()
+    .unwrap_err();
+    // The inherent method disagrees with the error's ValidationError implementation.
+    assert!(ChildError::is_empty(errors.required()));
+    assert!(koruma::ValidationError::has_errors(errors.required()));
+    assert!(errors.has_errors());
+    assert_eq!(errors.issues().len(), 2);
+}

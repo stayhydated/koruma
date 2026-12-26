@@ -60,17 +60,38 @@ when a present address fails. Both a missing address and a valid address produce
 
 ## Implement nested validation by hand
 
-A handwritten nested type implements `ValidateExt`. Its associated error must implement both
-`ValidationError` and `Default`, because generated parent errors create an empty value while
-collecting failures:
+A handwritten nested type implements `ValidateExt`. The parent calls `ValidateExt::validate`
+even if the child has an inherent `validate` method. You can use fully qualified trait names
+without importing the traits in the parent module.
+
+The associated error must implement `ValidationError` and `Default`. Derive `Debug` as well
+so the generated parent error can include the child in its debug output.
 
 ```rust,ignore
+struct CustomAddress {
+    city: String,
+}
+
+#[derive(Debug, Default)]
+struct CustomAddressError {
+    missing_city: bool,
+}
+
+impl koruma::ValidationError for CustomAddressError {
+    fn is_empty(&self) -> bool {
+        !self.missing_city
+    }
+}
+
 impl koruma::ValidateExt for CustomAddress {
     type Error = CustomAddressError;
 
     fn validate(&self) -> Result<(), Self::Error> {
-        // Return the complete typed error value.
-        # todo!()
+        if self.city.trim().is_empty() {
+            Err(CustomAddressError { missing_city: true })
+        } else {
+            Ok(())
+        }
     }
 }
 ```

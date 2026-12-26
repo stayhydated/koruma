@@ -54,7 +54,8 @@ must implement `NewtypeValidation`.
 
 ## Use the newtype in another struct
 
-Field-level `#[koruma(newtype)]` validates the wrapper and exposes its inner errors directly:
+Field-level `#[koruma(newtype)]` calls the wrapper's `ValidateExt::validate` implementation
+and exposes its inner errors directly.
 
 ```rust,ignore
 #[derive(Koruma)]

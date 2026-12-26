@@ -120,8 +120,9 @@ In a regular parent struct, the generated nested accessor returns `Option<&Child
 required and optional child fields. It is `Some` only when the child produced errors. An optional
 child also skips validation for `None`.
 
-A handwritten `ValidateExt` implementation must use
-`type Error: ValidationError + Default`.
+For handwritten children, implement `ValidateExt` with a `ValidationError + Default` error
+that also supports the parent's derived `Debug`. Nested and newtype fields call
+`ValidateExt::validate` even when an inherent `validate` method exists.
 
 A struct-level newtype whose single field uses nested delegation stores that inner error directly;
 this is part of the wrapper's transparent error surface.

@@ -27,7 +27,7 @@ pub struct ManualChild(Child);
 impl renamed_koruma::ValidateExt for ManualChild {
     type Error = ChildKorumaValidationError;
 
-    fn validate(&self) -> Result<(), Self::Error> {
+    fn validate(&self) -> ::core::result::Result<(), Self::Error> {
         self.0.validate()
     }
 }

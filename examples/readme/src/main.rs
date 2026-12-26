@@ -162,6 +162,9 @@ pub fn main() -> Result<(), i18n::LocalizationError> {
         match account.validate() {
             Ok(()) => println!("Account is valid!"),
             Err(errors) => {
+                // The aggregate includes messages from invalid nested settings.
+                println!("{}", i18n::localize(&errors));
+
                 // Access top-level field errors
                 if let Some(id_err) = errors.id().is_even_number_validation() {
                     println!("  - id: {}", i18n::localize(id_err));

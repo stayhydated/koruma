@@ -1,4 +1,3 @@
-use koruma_derive_core::is_option_type;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::{quote, quote_spanned};
 
@@ -17,7 +16,7 @@ fn add_fluent_message_bounds(generics: &mut Generics, usages: &[Type]) {
     }
 }
 
-fn main_error_storage_type(
+fn main_error_message_type(
     field: &PlannedMainErrorField<'_>,
     generics: &Generics,
     koruma: &TokenStream2,
@@ -25,13 +24,28 @@ fn main_error_storage_type(
     let field_plan = field.field;
     let inner_ty = field_plan.inner_type();
     match field.storage {
-        PlannedMainErrorStorage::NestedDirect => {
+        // Optional storage is unwrapped before rendering the child error.
+        PlannedMainErrorStorage::NestedDirect | PlannedMainErrorStorage::NestedOptional => {
             parse_quote! { <#inner_ty as #koruma::ValidateExt>::Error }
         },
-        PlannedMainErrorStorage::NestedOptional => {
-            parse_quote! { Option<<#inner_ty as #koruma::ValidateExt>::Error> }
-        },
         PlannedMainErrorStorage::FieldError => field_error_type(generics, field_plan, koruma),
+    }
+}
+
+fn delegated_message_push(
+    error: TokenStream2,
+    optional: bool,
+    koruma: &TokenStream2,
+) -> TokenStream2 {
+    let push = quote! {
+        if !#koruma::ValidationError::is_empty(inner) {
+            messages.push(::es_fluent::FluentMessage::to_fluent_string_with(inner, localize));
+        }
+    };
+    if optional {
+        quote! { if let Some(inner) = #error { #push } }
+    } else {
+        quote! { { let inner = #error; #push } }
     }
 }
 
@@ -203,7 +217,6 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
         .iter()
         .filter(|field_plan| field_plan.has_field_validators() || field_plan.is_newtype())
         .map(|field_plan| {
-            let field_ty = &field_plan.source.ty;
             let error_struct_name = &field_plan.generated_names.field_error_struct;
             let mut helper_usages: Vec<Type> = field_plan
                 .field_validators()
@@ -255,30 +268,9 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                     }
                 })
                 .collect();
-            let inner_message_push = if field_plan.is_newtype() {
-                if is_option_type(field_ty) {
-                    Some(quote! {
-                        if let Some(inner) = self.inner() {
-                            if !inner.is_empty() {
-                                messages.push(inner.to_fluent_string_with(localize));
-                            }
-                        }
-                    })
-                } else {
-                    Some(quote! {
-                        if !self.inner().is_empty() {
-                            messages.push(self.inner().to_fluent_string_with(localize));
-                        }
-                    })
-                }
-            } else {
-                None
-            };
-            let fluent_message_import = if field_plan.is_newtype() {
-                quote! { use ::es_fluent::FluentMessage; }
-            } else {
-                quote! {}
-            };
+            let inner_message_push = field_plan.is_newtype().then(|| {
+                delegated_message_push(quote! { self.inner() }, field_plan.field_optional(), &koruma)
+            });
 
             quote! {
                 impl #helper_impl_generics ::es_fluent::FluentMessage for #error_struct_name #helper_ty_generics #helper_where_clause {
@@ -287,7 +279,6 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                         localize: &mut ::es_fluent::FluentMessageLookup<'_>,
                     ) -> String {
                         #(#fluent_assertions)*
-                        #fluent_message_import
 
                         let mut messages = Vec::new();
                         #(#message_pushes)*
@@ -306,7 +297,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
         let main_error_usages: Vec<Type> = main_error_render_plan
             .fields
             .iter()
-            .map(|field| main_error_storage_type(field, generics, &koruma))
+            .map(|field| main_error_message_type(field, generics, &koruma))
             .collect();
         let main_error_assertions: Vec<TokenStream2> = main_error_usages
             .iter()
@@ -329,16 +320,13 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
             .map(|field| {
                 let field_name = &field.field.name;
                 match field.storage {
-                    PlannedMainErrorStorage::NestedOptional => quote! {
-                        if let Some(error) = &self.#field_name {
-                            if !error.is_empty() {
-                                messages.push(
-                                    ::es_fluent::FluentMessage::to_fluent_string_with(error, localize)
-                                );
-                            }
-                        }
-                    },
-                    PlannedMainErrorStorage::NestedDirect | PlannedMainErrorStorage::FieldError => {
+                    PlannedMainErrorStorage::NestedOptional
+                    | PlannedMainErrorStorage::NestedDirect => delegated_message_push(
+                        quote! { &self.#field_name },
+                        field.storage == PlannedMainErrorStorage::NestedOptional,
+                        &koruma,
+                    ),
+                    PlannedMainErrorStorage::FieldError => {
                         quote! {
                             if !self.#field_name.is_empty() {
                                 messages.push(
@@ -366,6 +354,8 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
 
                     let mut messages = Vec::new();
                     #(#main_error_pushes)*
+                    // An each-only failure in a mixed field has no aggregate message.
+                    messages.retain(|message| !message.is_empty());
                     messages.join("\n")
                 }
             }

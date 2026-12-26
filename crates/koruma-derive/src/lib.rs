@@ -207,6 +207,10 @@ fn derive_koruma_all_display_macro(input: TokenStream2) -> syn::Result<TokenStre
 /// for the `{Struct}{Field}KorumaValidatorRef` enums returned by the `all()` method.
 /// Each variant delegates to its inner validator's `FluentMessage` implementation.
 ///
+/// The aggregate message joins nonempty field messages with newlines. For
+/// `nested` and `newtype` fields, the child error must implement `FluentMessage`.
+/// Missing optional children and element-only failures contribute no lines.
+///
 /// Requires the `fluent` feature to be enabled.
 ///
 /// # Example

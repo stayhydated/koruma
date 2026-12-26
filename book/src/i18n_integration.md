@@ -80,6 +80,13 @@ if let Err(errors) = user.validate() {
 Here, `i18n::localize(...)` is an application helper around the selected `EmbeddedI18n`.
 Passing the localizer through application state works the same way.
 
+## Render nested failures
+
+Derive `KorumaAllFluent` on both parent and child, as in the executable
+`Account` and `AccountSettings` example. Each nested error supplies its own
+`FluentMessage` implementation. An absent `Option<Child>` and a valid child
+both contribute no text to the parent message.
+
 ## Render element failures
 
 Aggregate Fluent rendering joins direct, nested, and newtype messages with newlines. It does not

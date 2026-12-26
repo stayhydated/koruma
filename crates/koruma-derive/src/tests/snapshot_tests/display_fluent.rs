@@ -195,9 +195,10 @@ fn test_koruma_all_fluent_expansion_newtype_inner_delegate() {
     };
 
     let expanded = expand_koruma_all_fluent(input).unwrap();
-    let rendered = pretty_print(expanded);
-    assert!(rendered.contains("if !self.inner().is_empty()"));
-    assert!(rendered.contains("messages.push(self.inner().to_fluent_string_with(localize))"));
+    let rendered = compact_ws(&expanded.to_string());
+    assert!(rendered.contains("letinner=self.inner();"));
+    assert!(rendered.contains("if!::koruma::ValidationError::is_empty(inner)"));
+    assert!(rendered.contains("::es_fluent::FluentMessage::to_fluent_string_with(inner,localize)"));
 }
 
 #[cfg(feature = "fluent")]
@@ -211,9 +212,10 @@ fn test_koruma_all_fluent_expansion_optional_newtype_inner_delegate() {
     };
 
     let expanded = expand_koruma_all_fluent(input).unwrap();
-    let rendered = pretty_print(expanded);
-    assert!(rendered.contains("if let Some(inner) = self.inner()"));
-    assert!(rendered.contains("messages.push(inner.to_fluent_string_with(localize))"));
+    let rendered = compact_ws(&expanded.to_string());
+    assert!(rendered.contains("ifletSome(inner)=self.inner()"));
+    assert!(rendered.contains("if!::koruma::ValidationError::is_empty(inner)"));
+    assert!(rendered.contains("::es_fluent::FluentMessage::to_fluent_string_with(inner,localize)"));
 }
 
 #[cfg(feature = "fluent")]

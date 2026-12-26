@@ -106,7 +106,7 @@ impl<T, const N: usize> HasLen for [T; N] {
 }
 
 #[cfg(feature = "smallvec")]
-impl<A: smallvec::Array> HasLen for smallvec::SmallVec<A> {
+impl<T, const N: usize, A: std::alloc::Allocator> HasLen for smallvec::SmallVec<T, N, A> {
     fn len(&self) -> usize {
         self.len()
     }
@@ -192,10 +192,12 @@ mod tests {
     #[cfg(feature = "smallvec")]
     #[test]
     fn smallvec_len_uses_runtime_length() {
-        let mut values = smallvec::SmallVec::<[u8; 4]>::new();
+        let mut values = smallvec::SmallVec::<u8, 1, _>::new_in(std::alloc::System);
+        assert_eq!(HasLen::len(&values), 0);
         values.push(10);
+        assert_eq!(HasLen::len(&values), 1);
         values.push(20);
-
+        assert!(values.spilled());
         assert_eq!(HasLen::len(&values), 2);
     }
 }

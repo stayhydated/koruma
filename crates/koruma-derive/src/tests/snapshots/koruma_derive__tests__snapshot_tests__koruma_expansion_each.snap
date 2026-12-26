@@ -117,7 +117,7 @@ impl Order {
         "Validates all fields of `", "Order",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), OrderKorumaValidationError> {
+    pub fn validate(&self) -> ::core::result::Result<(), OrderKorumaValidationError> {
         let mut error = OrderKorumaValidationError {
             scores: OrderScoresKorumaValidationError {
                 element_errors: Vec::new(),
@@ -163,7 +163,7 @@ impl Order {
 }
 impl ::koruma::ValidateExt for Order {
     type Error = OrderKorumaValidationError;
-    fn validate(&self) -> Result<(), OrderKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), OrderKorumaValidationError> {
         Self::validate(self)
     }
 }

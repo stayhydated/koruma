@@ -117,7 +117,9 @@ impl LabeledTags {
         "Validates all fields of `", "LabeledTags",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), LabeledTagsKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), LabeledTagsKorumaValidationError> {
         let mut error = LabeledTagsKorumaValidationError {
             tags: LabeledTagsTagsKorumaValidationError {
                 element_errors: Vec::new(),
@@ -162,7 +164,7 @@ impl LabeledTags {
 }
 impl ::koruma::ValidateExt for LabeledTags {
     type Error = LabeledTagsKorumaValidationError;
-    fn validate(&self) -> Result<(), LabeledTagsKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), LabeledTagsKorumaValidationError> {
         Self::validate(self)
     }
 }

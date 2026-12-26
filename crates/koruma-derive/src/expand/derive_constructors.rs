@@ -68,7 +68,7 @@ pub(crate) fn render_try_new_fn(
 
     quote! {
         #[doc = concat!("Creates a new `", #struct_name_str, "` instance and validates it.\n\nReturns `Ok(instance)` if all validations pass, or `Err(error)` with the validation failures.")]
-        pub fn try_new(#(#all_field_params),*) -> Result<Self, #main_error_path> {
+        pub fn try_new(#(#all_field_params),*) -> ::core::result::Result<Self, #main_error_path> {
             #struct_init
             instance.validate()?;
             Ok(instance)
@@ -108,7 +108,7 @@ pub(crate) fn render_try_from_impl(
         impl #impl_generics TryFrom<#inner_ty> for #struct_name #ty_generics #where_clause {
             type Error = #main_error_path;
 
-            fn try_from(value: #inner_ty) -> Result<Self, Self::Error> {
+            fn try_from(value: #inner_ty) -> ::core::result::Result<Self, Self::Error> {
                 let instance = #struct_init;
                 instance.validate()?;
                 Ok(instance)

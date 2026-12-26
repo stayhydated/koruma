@@ -49,7 +49,7 @@ fn main() {
     }
     #[cfg(feature = "collection-selected")]
     {
-        let mut items = smallvec::SmallVec::<[u8; 1]>::new();
+        let mut items = smallvec::SmallVec::<u8, 1>::new();
         let length = koruma_collection::collection::LenValidation::min(1)
             .max(2)
             .build();

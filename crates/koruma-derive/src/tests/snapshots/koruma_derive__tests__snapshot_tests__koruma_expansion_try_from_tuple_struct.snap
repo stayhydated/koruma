@@ -96,7 +96,7 @@ impl Email {
         "Validates all fields of `", "Email",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), EmailKorumaValidationError> {
+    pub fn validate(&self) -> ::core::result::Result<(), EmailKorumaValidationError> {
         let mut error = EmailKorumaValidationError {
             _0: Email0KorumaValidationError {
                 non_empty_string_validation: None,
@@ -129,7 +129,7 @@ impl Email {
 }
 impl ::koruma::ValidateExt for Email {
     type Error = EmailKorumaValidationError;
-    fn validate(&self) -> Result<(), EmailKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), EmailKorumaValidationError> {
         Self::validate(self)
     }
 }
@@ -148,7 +148,7 @@ impl ::koruma::NewtypeValue for Email {
     }
     fn validate_inner(
         __koruma_newtype_inner_value: &Self::Inner,
-    ) -> Result<(), Self::Error> {
+    ) -> ::core::result::Result<(), Self::Error> {
         let mut error = EmailKorumaValidationError {
             _0: Email0KorumaValidationError {
                 non_empty_string_validation: None,
@@ -180,7 +180,7 @@ impl ::koruma::NewtypeValue for Email {
     }
 }
 impl ::koruma::NewtypeTryFromInner for Email {
-    fn try_from_inner(value: Self::Inner) -> Result<Self, Self::Error>
+    fn try_from_inner(value: Self::Inner) -> ::core::result::Result<Self, Self::Error>
     where
         Self: Sized,
     {
@@ -190,7 +190,7 @@ impl ::koruma::NewtypeTryFromInner for Email {
 }
 impl TryFrom<String> for Email {
     type Error = EmailKorumaValidationError;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
+    fn try_from(value: String) -> ::core::result::Result<Self, Self::Error> {
         let instance = Self(value);
         instance.validate()?;
         Ok(instance)

@@ -161,7 +161,9 @@ impl OrderWithLenCheck {
         "Validates all fields of `", "OrderWithLenCheck",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), OrderWithLenCheckKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OrderWithLenCheckKorumaValidationError> {
         let mut error = OrderWithLenCheckKorumaValidationError {
             scores: OrderWithLenCheckScoresKorumaValidationError {
                 vec_len_validation: None,
@@ -228,7 +230,9 @@ impl OrderWithLenCheck {
 }
 impl ::koruma::ValidateExt for OrderWithLenCheck {
     type Error = OrderWithLenCheckKorumaValidationError;
-    fn validate(&self) -> Result<(), OrderWithLenCheckKorumaValidationError> {
+    fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OrderWithLenCheckKorumaValidationError> {
         Self::validate(self)
     }
 }

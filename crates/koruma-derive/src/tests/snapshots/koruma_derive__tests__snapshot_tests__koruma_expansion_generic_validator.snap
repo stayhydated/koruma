@@ -93,7 +93,9 @@ impl GenericItem {
         "Validates all fields of `", "GenericItem",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), GenericItemKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), GenericItemKorumaValidationError> {
         let mut error = GenericItemKorumaValidationError {
             score: GenericItemScoreKorumaValidationError {
                 generic_range_validation: None,
@@ -126,7 +128,7 @@ impl GenericItem {
 }
 impl ::koruma::ValidateExt for GenericItem {
     type Error = GenericItemKorumaValidationError;
-    fn validate(&self) -> Result<(), GenericItemKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), GenericItemKorumaValidationError> {
         Self::validate(self)
     }
 }

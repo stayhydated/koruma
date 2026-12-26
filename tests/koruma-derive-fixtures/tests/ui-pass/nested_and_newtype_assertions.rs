@@ -1,3 +1,5 @@
+use std::io::Result;
+
 use koruma_derive::{validator, Koruma};
 use renamed_koruma::Validate;
 
@@ -25,7 +27,7 @@ pub struct ManualChild(Child);
 impl renamed_koruma::ValidateExt for ManualChild {
     type Error = ChildKorumaValidationError;
 
-    fn validate(&self) -> Result<(), Self::Error> {
+    fn validate(&self) -> ::core::result::Result<(), Self::Error> {
         self.0.validate()
     }
 }
@@ -33,7 +35,7 @@ impl renamed_koruma::ValidateExt for ManualChild {
 impl renamed_koruma::NewtypeValidation for ManualChild {}
 
 #[derive(Koruma)]
-#[koruma(newtype)]
+#[koruma(newtype, try_new, try_from)]
 pub struct ChildId {
     #[koruma(PositiveValidation)]
     value: i32,
@@ -55,14 +57,15 @@ struct Parent {
     manual_id: Option<ManualChild>,
 }
 
-fn main() {
-    let _ = Parent {
+fn main() -> Result<()> {
+    let parent = Parent {
         required_child: Child { value: 1 },
         optional_child: None,
-        required_id: ChildId { value: 1 },
-        optional_id: None,
+        required_id: ChildId::try_new(1).unwrap(),
+        optional_id: Some(ChildId::try_from(2).unwrap()),
         manual_child: ManualChild(Child { value: 1 }),
         manual_id: Some(ManualChild(Child { value: 2 })),
-    }
-    .validate();
+    };
+    assert!(parent.validate().is_ok());
+    Ok(())
 }

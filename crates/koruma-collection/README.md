@@ -8,7 +8,7 @@
 for applications built with the [Koruma project][project]. Depend on it directly alongside
 [`koruma`][koruma] when using these rules; the facade does not re-export this collection.
 
-Requires Rust 1.100 or newer.
+Requires Rust 1.101 or newer.
 
 The [API reference][api] lists the validators and their configuration methods.
 
@@ -30,7 +30,7 @@ when default features are disabled.
 | `phone-number` | No | Enables `format::PhoneNumberValidation` through `phonenumber`. |
 | `regex` | No | Enables `string::PatternValidation` with compiled regular expressions. |
 | `rust_decimal` | No | Implements `numeric::Numeric` for `rust_decimal::Decimal`. |
-| `smallvec` | No | Implements `collection::HasLen` for `smallvec::SmallVec`. |
+| `smallvec` | No | Implements `collection::HasLen` for SmallVec 2 (`SmallVec<T, N>`) with any allocator. |
 | `url` | No | Enables `format::UrlValidation` through `url`. |
 
 ## Example

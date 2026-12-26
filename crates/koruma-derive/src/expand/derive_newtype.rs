@@ -83,7 +83,7 @@ pub(crate) fn render_newtype_value_impl(
 
             fn validate_inner(
                 __koruma_newtype_inner_value: &Self::Inner
-            ) -> Result<(), Self::Error> {
+            ) -> ::core::result::Result<(), Self::Error> {
                 let mut error = #error_struct_name {
                     #(#error_defaults),*
                 };
@@ -102,7 +102,7 @@ pub(crate) fn render_newtype_value_impl(
         impl #impl_generics #koruma::NewtypeTryFromInner
             for #struct_name #ty_generics #where_clause
         {
-            fn try_from_inner(value: Self::Inner) -> Result<Self, Self::Error>
+            fn try_from_inner(value: Self::Inner) -> ::core::result::Result<Self, Self::Error>
             where
                 Self: Sized,
             {

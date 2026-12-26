@@ -37,7 +37,7 @@ impl<T> Clone for RequiredValidation<T> {
 impl<T> std::fmt::Debug for RequiredValidation<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RequiredValidation")
-            .field("actual", &"<skipped>")
+            .field_with("actual", |f| f.write_str("<skipped>"))
             .finish()
     }
 }
@@ -89,9 +89,10 @@ mod tests {
         let cloned = validator.clone();
         assert!(cloned.actual.is_none());
 
-        let rendered = format!("{validator:?}");
-        assert!(rendered.contains("RequiredValidation"));
-        assert!(rendered.contains("<skipped>"));
-        assert!(!rendered.contains("secret"));
+        for rendered in [format!("{validator:?}"), format!("{validator:#?}")] {
+            assert!(rendered.starts_with("RequiredValidation"));
+            assert!(rendered.contains("actual: <skipped>"), "{rendered}");
+            assert!(!rendered.contains("secret"));
+        }
     }
 }

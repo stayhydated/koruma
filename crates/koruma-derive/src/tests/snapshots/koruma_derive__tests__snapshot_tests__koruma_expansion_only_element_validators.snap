@@ -117,7 +117,7 @@ impl Scores {
         "Validates all fields of `", "Scores",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), ScoresKorumaValidationError> {
+    pub fn validate(&self) -> ::core::result::Result<(), ScoresKorumaValidationError> {
         let mut error = ScoresKorumaValidationError {
             values: ScoresValuesKorumaValidationError {
                 element_errors: Vec::new(),
@@ -162,7 +162,7 @@ impl Scores {
 }
 impl ::koruma::ValidateExt for Scores {
     type Error = ScoresKorumaValidationError;
-    fn validate(&self) -> Result<(), ScoresKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), ScoresKorumaValidationError> {
         Self::validate(self)
     }
 }

@@ -123,7 +123,9 @@ impl OptionalScores {
         "Validates all fields of `", "OptionalScores",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), OptionalScoresKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OptionalScoresKorumaValidationError> {
         let mut error = OptionalScoresKorumaValidationError {
             values: OptionalScoresValuesKorumaValidationError {
                 element_errors: Vec::new(),
@@ -173,7 +175,9 @@ impl OptionalScores {
 }
 impl ::koruma::ValidateExt for OptionalScores {
     type Error = OptionalScoresKorumaValidationError;
-    fn validate(&self) -> Result<(), OptionalScoresKorumaValidationError> {
+    fn validate(
+        &self,
+    ) -> ::core::result::Result<(), OptionalScoresKorumaValidationError> {
         Self::validate(self)
     }
 }

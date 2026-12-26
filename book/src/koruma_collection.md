@@ -32,7 +32,8 @@ Optional capabilities can also be enabled individually:
 
 - `credit-card`, `email`, `phone-number`, and `url` enable their format validators.
 - `regex` enables `string::PatternValidation`.
-- `smallvec` extends `collection::HasLen`.
+- `smallvec` extends `collection::HasLen` to SmallVec 2 collections, including
+  custom allocators. Update `SmallVec<[T; N]>` to `SmallVec<T, N>`.
 - `rust_decimal` extends `numeric::Numeric`.
 
 ## String validators

@@ -2,7 +2,7 @@
 name = "koruma-feature-consumer"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 publish = false
 
 # A separate workspace prevents the main workspace from enabling these features.
@@ -13,7 +13,7 @@ koruma = { default-features = false, optional = true, path = "../../crates/korum
 koruma-collection = { default-features = false, optional = true, path = "../../crates/koruma-collection" }
 koruma-core = { default-features = false, optional = true, path = "../../crates/koruma-core" }
 rust_decimal = { optional = true, version = "1.43.0" }
-smallvec = { optional = true, version = "1.16.6" }
+smallvec = { optional = true, version = "2.0.0" }
 
 [features]
 collection-default = [ "dep:koruma", "dep:koruma-collection", "koruma-collection/default" ]

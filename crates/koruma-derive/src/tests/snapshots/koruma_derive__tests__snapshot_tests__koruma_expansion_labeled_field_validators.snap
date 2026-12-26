@@ -105,7 +105,9 @@ impl LabeledItem {
         "Validates all fields of `", "LabeledItem",
         "` and returns an error struct containing all validation failures."
     )]
-    pub fn validate(&self) -> Result<(), LabeledItemKorumaValidationError> {
+    pub fn validate(
+        &self,
+    ) -> ::core::result::Result<(), LabeledItemKorumaValidationError> {
         let mut error = LabeledItemKorumaValidationError {
             value: LabeledItemValueKorumaValidationError {
                 min_len: None,
@@ -159,7 +161,7 @@ impl LabeledItem {
 }
 impl ::koruma::ValidateExt for LabeledItem {
     type Error = LabeledItemKorumaValidationError;
-    fn validate(&self) -> Result<(), LabeledItemKorumaValidationError> {
+    fn validate(&self) -> ::core::result::Result<(), LabeledItemKorumaValidationError> {
         Self::validate(self)
     }
 }

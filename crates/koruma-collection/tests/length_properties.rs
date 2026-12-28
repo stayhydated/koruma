@@ -38,6 +38,27 @@ fn length_counts_combining_marks_and_non_bmp_scalars_individually() {
 }
 
 #[test]
+fn each_non_empty_preserves_const_generic_array_lengths() {
+    #[derive(koruma::Koruma)]
+    #[cfg_attr(feature = "fluent", derive(koruma::KorumaAllFluent))]
+    struct Batch<const N: usize> {
+        #[koruma(each(NonEmptyValidation::<_>))]
+        blocks: Vec<[u8; N]>,
+    }
+
+    let valid = Batch {
+        blocks: vec![[1, 2]],
+    };
+    assert!(valid.validate().is_ok());
+    let errors = Batch { blocks: vec![[]] }.validate().unwrap_err();
+    let [(index, element)] = errors.blocks().element_errors() else {
+        panic!("expected one empty block");
+    };
+    assert_eq!(*index, 0);
+    assert!(element.non_empty_validation().is_some());
+}
+
+#[test]
 fn non_empty_checks_owned_and_borrowed_strings_without_trimming() {
     let owned = NonEmptyValidation::with_value(String::new()).build();
     let borrowed = NonEmptyValidation::with_value("").build();

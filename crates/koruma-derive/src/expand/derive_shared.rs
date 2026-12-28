@@ -1,4 +1,4 @@
-use crate::expand::codegen::helper_generics_for_usages;
+use crate::expand::codegen::{HelperGenerics, helper_generics_for_usages};
 use crate::expand::plan::{FieldPlan, PlannedSetterArg, PlannedValidator, PlannedValidatorType};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::{ToTokens, quote};
@@ -78,8 +78,15 @@ pub(crate) fn field_error_type(
     field_plan: &FieldPlan,
     koruma: &TokenStream2,
 ) -> Type {
-    let field_error_struct_name = &field_plan.generated_names.field_error_struct;
+    field_error_generics(generics, field_plan, koruma)
+        .type_path_type(&field_plan.generated_names.field_error_struct)
+}
 
+pub(crate) fn field_error_generics(
+    generics: &Generics,
+    field_plan: &FieldPlan,
+    koruma: &TokenStream2,
+) -> HelperGenerics {
     let mut usages = validator_type_usages(field_plan.field_validators());
     if field_plan.is_newtype() {
         let inner_ty = field_plan.inner_type();
@@ -94,6 +101,5 @@ pub(crate) fn field_error_type(
         usages.push(syn::parse_quote! { Vec<(usize, #element_error_ty)> });
     }
 
-    let helper = helper_generics_for_usages(generics, &usages);
-    helper.type_path_type(field_error_struct_name)
+    helper_generics_for_usages(generics, &usages)
 }

@@ -75,6 +75,69 @@ fn element_only_errors_keep_indices_and_render_separately() {
 }
 
 #[test]
+fn mixed_field_keeps_the_lifetime_used_only_by_element_errors() {
+    // The collection rule stores no references to the tags.
+    #[derive(Debug)]
+    struct AtMostOne;
+
+    impl AtMostOne {
+        fn __koruma_builder() -> Self {
+            Self
+        }
+    }
+
+    impl koruma::__private::CaptureValueRef<Vec<&str>> for AtMostOne {
+        type Output = Self;
+
+        fn capture_value_ref(self, _: &Vec<&str>) -> Self {
+            self
+        }
+    }
+
+    impl koruma::__private::BuildValidator for AtMostOne {
+        type Validator = Self;
+
+        fn build_validator(self) -> Self {
+            self
+        }
+    }
+
+    impl koruma::Validate<Vec<&str>> for AtMostOne {
+        fn validate(&self, tags: &Vec<&str>) -> bool {
+            tags.len() <= 1
+        }
+    }
+
+    impl FluentMessage for AtMostOne {
+        fn to_fluent_string_with(&self, _: &mut es_fluent::FluentMessageLookup<'_>) -> String {
+            "too_many_tags".into()
+        }
+    }
+
+    #[derive(Koruma, KorumaAllFluent)]
+    struct Post<'a> {
+        #[koruma(AtMostOne, each(string::AsciiValidation::<_>))]
+        tags: Vec<&'a str>,
+    }
+
+    let tag = String::from("café");
+    let errors = Post {
+        tags: vec!["ok", &tag],
+    }
+    .validate()
+    .unwrap_err();
+    assert_eq!(render_ids(&errors), "too_many_tags");
+    let [(index, element)] = errors.tags().element_errors() else {
+        panic!("expected one failing tag");
+    };
+    assert_eq!(*index, 1);
+    assert_eq!(
+        render_ids(&element.all().next().unwrap()),
+        "ascii_validation"
+    );
+}
+
+#[test]
 fn empty_translations_do_not_add_blank_lines() {
     #[derive(Koruma, KorumaAllFluent)]
     struct Handle {

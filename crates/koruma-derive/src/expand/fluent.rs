@@ -2,7 +2,7 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::{quote, quote_spanned};
 
 use crate::expand::codegen::{helper_generics_for_usages, ref_enum_generics_for_usages};
-use crate::expand::derive_shared::field_error_type;
+use crate::expand::derive_shared::{field_error_generics, field_error_type};
 use crate::expand::koruma_crate_path;
 use crate::expand::plan::{
     ErrorStorage, PlannedMainErrorField, PlannedMainErrorStorage, ValidationPlan,
@@ -233,7 +233,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
         .filter(|field_plan| field_plan.has_field_validators() || field_plan.is_newtype())
         .map(|field_plan| {
             let error_struct_name = &field_plan.generated_names.field_error_struct;
-            let mut helper_usages: Vec<Type> = field_plan
+            let mut message_types: Vec<Type> = field_plan
                 .field_validators()
                 .iter()
                 .map(|planned| planned.validator_type.as_type())
@@ -251,7 +251,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                 .collect();
             if field_plan.is_newtype() {
                 let inner_ty = field_plan.inner_type();
-                helper_usages
+                message_types
                     .push(syn::parse_quote! { <#inner_ty as #koruma::ValidateExt>::Error });
                 let span = field_plan
                     .source
@@ -261,9 +261,10 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                     #koruma::__private::assert_newtype_error_fluent_message::<<#inner_ty as #koruma::ValidateExt>::Error>();
                 });
             }
-            let helper_generics = helper_generics_for_usages(generics, &helper_usages);
-            let mut fluent_generics = helper_generics.definition;
-            add_fluent_message_bounds(&mut fluent_generics, &helper_usages);
+            // Element errors can carry generics even though only direct and
+            // delegated messages are rendered by this impl.
+            let mut fluent_generics = field_error_generics(generics, field_plan, &koruma).definition;
+            add_fluent_message_bounds(&mut fluent_generics, &message_types);
             let (helper_impl_generics, helper_ty_generics, helper_where_clause) =
                 fluent_generics.split_for_impl();
 

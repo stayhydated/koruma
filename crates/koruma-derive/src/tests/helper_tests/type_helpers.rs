@@ -176,6 +176,19 @@ fn test_helper_generics_tracks_lifetimes_consts_and_where_dependencies() {
 }
 
 #[test]
+fn test_helper_generics_tracks_bare_consts_in_nested_type_arguments() {
+    let item: ItemStruct = syn::parse_quote! {
+        struct Demo<const N: usize, const M: usize, const UNUSED: usize>;
+    };
+    let usages = [syn::parse_quote! {
+        Vec<(usize, ElementError<N, { M }, other::UNUSED>)>
+    }];
+    let helper = helper_generics_for_usages(&item.generics, &usages);
+    let ident = format_ident!("Helper");
+    assert_eq!(helper.type_path(&ident).to_string(), "Helper < N , M >");
+}
+
+#[test]
 fn test_helper_generics_ignores_non_generic_path_segments() {
     let item: ItemStruct = syn::parse_quote! {
         struct Demo<T, U, Result, const N: usize>

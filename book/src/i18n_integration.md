@@ -11,11 +11,11 @@ This guide assumes the application already has an
 
 ```toml
 [dependencies]
-koruma = { version = "0.15", features = ["derive", "fluent"] }
-es-fluent = "0.23"
+koruma = { version = "0.16", features = ["derive", "fluent"] }
+es-fluent = "0.24"
 ```
 
-Koruma 0.15 uses es-fluent 0.23. Keep the application localizer and its es-fluent
+Koruma 0.16 uses es-fluent 0.24. Keep the application localizer and its es-fluent
 manager dependencies on that same version line so their `FluentMessage` traits
 match.
 

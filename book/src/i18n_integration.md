@@ -55,6 +55,9 @@ impl Validate<i32> for EvenValidation {
 pub struct User {
     #[koruma(EvenValidation)]
     pub id: i32,
+
+    #[koruma(each(EvenValidation))]
+    pub team_ids: Vec<i32>,
 }
 ```
 
@@ -62,7 +65,10 @@ Use the application's selected localizer to render either a typed validator fail
 aggregate generated error:
 
 ```rust,ignore
-let user = User { id: 3 };
+let user = User {
+    id: 3,
+    team_ids: vec![2, 3, 4],
+};
 
 if let Err(errors) = user.validate() {
     println!("{}", i18n::localize(&errors));
@@ -89,18 +95,20 @@ both contribute no text to the parent message.
 
 ## Render element failures
 
-Aggregate Fluent rendering joins direct, nested, and newtype messages with newlines. It does not
-include failures produced by `each(...)`, because those messages need their element indices.
-Enumerate and localize them directly:
+The aggregate joins nonempty direct, nested, and newtype messages with newlines.
+It omits `each(...)` failures, even when they are the only failures. In that case
+`validate()` still returns `Err` and the aggregate message is empty.
+
+Use `element_errors()` to keep each failing index alongside its localized messages.
+For the `User` above, this loop reports `team_ids[1]` for the odd value `3`.
+No direct validator on `team_ids` is required.
 
 ```rust,ignore
-for (index, element_errors) in errors.quantities().element_errors() {
-    for error in element_errors.all() {
-        println!("quantities[{index}]: {}", i18n::localize(&error));
+if let Err(errors) = user.validate() {
+    for (index, element) in errors.team_ids().element_errors() {
+        for error in element.all() {
+            println!("team_ids[{index}]: {}", i18n::localize(&error));
+        }
     }
 }
 ```
-
-When a field has only `each(...)` rules, localize its element error values directly rather than
-deriving aggregate `KorumaAllFluent` for the containing type. If aggregate rendering is required,
-add a meaningful direct field rule as well.

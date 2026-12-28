@@ -107,9 +107,9 @@ an application-owned localizer.
 Derive `KorumaAllFluent` on the parent and child, or implement `FluentMessage` on the child
 error. Aggregate Fluent strings join nonempty direct, nested, and newtype messages with
 newlines. They omit `each(...)` failures so callers can preserve element indices.
-Localize the values returned by each element error's `all()` or typed accessors. When a type
-has an `each(...)`-only field, use that element-level path. Add a meaningful direct field rule
-when aggregate rendering is required.
+Fields with only `each(...)` rules work with `KorumaAllFluent`. If only elements fail,
+`validate()` returns `Err` and the aggregate message is empty. Iterate over `element_errors()`
+and localize the values returned by each element error's `all()` or typed accessors.
 
 For built-in localized messages, enable `koruma-collection/fluent` or `full-fluent`.
 

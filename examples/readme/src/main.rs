@@ -101,6 +101,7 @@ pub fn main() -> Result<(), i18n::LocalizationError> {
     let user = User {
         id: 1,                    // Invalid: not even
         username: "".to_string(), // Invalid: empty
+        team_ids: vec![2, 3, 4],
     };
 
     for lang in Languages::iter() {
@@ -130,6 +131,13 @@ pub fn main() -> Result<(), i18n::LocalizationError> {
 
                 for failed in errors.username().all() {
                     println!("  - username (all): {}", i18n::localize(&failed));
+                }
+
+                // Render element failures separately to preserve their indices.
+                for (index, element) in errors.team_ids().element_errors() {
+                    for failed in element.all() {
+                        println!("  - team_ids[{index}]: {}", i18n::localize(&failed));
+                    }
                 }
             },
         }
@@ -219,6 +227,7 @@ pub fn main() -> Result<(), i18n::LocalizationError> {
     let valid_user = User {
         id: 2,
         username: "alice".to_string(),
+        team_ids: vec![2, 4],
     };
 
     match valid_user.validate() {

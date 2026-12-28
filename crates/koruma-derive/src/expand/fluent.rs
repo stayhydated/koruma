@@ -4,7 +4,9 @@ use quote::{quote, quote_spanned};
 use crate::expand::codegen::{helper_generics_for_usages, ref_enum_generics_for_usages};
 use crate::expand::derive_shared::field_error_type;
 use crate::expand::koruma_crate_path;
-use crate::expand::plan::{PlannedMainErrorField, PlannedMainErrorStorage, ValidationPlan};
+use crate::expand::plan::{
+    ErrorStorage, PlannedMainErrorField, PlannedMainErrorStorage, ValidationPlan,
+};
 use syn::{DeriveInput, Generics, Type, parse_quote};
 
 fn add_fluent_message_bounds(generics: &mut Generics, usages: &[Type]) {
@@ -46,6 +48,19 @@ fn delegated_message_push(
         quote! { if let Some(inner) = #error { #push } }
     } else {
         quote! { { let inner = #error; #push } }
+    }
+}
+
+fn join_messages(pushes: &[TokenStream2]) -> TokenStream2 {
+    if pushes.is_empty() {
+        return quote! { ::std::string::String::new() };
+    }
+
+    quote! {
+        let mut messages = ::std::vec::Vec::new();
+        #(#pushes)*
+        messages.retain(|message| !message.is_empty());
+        messages.join("\n")
     }
 }
 
@@ -139,7 +154,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                     fn to_fluent_string_with(
                         &self,
                         localize: &mut ::es_fluent::FluentMessageLookup<'_>,
-                    ) -> String {
+                    ) -> ::std::string::String {
                         #(#fluent_assertions)*
 
                         match self {
@@ -199,7 +214,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                     fn to_fluent_string_with(
                         &self,
                         localize: &mut ::es_fluent::FluentMessageLookup<'_>,
-                    ) -> String {
+                    ) -> ::std::string::String {
                         #(#fluent_assertions)*
 
                         match self {
@@ -254,7 +269,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
 
             // Join all field-level validator messages, and include the delegated
             // newtype error when present.
-            let message_pushes: Vec<TokenStream2> = field_plan
+            let mut message_pushes: Vec<TokenStream2> = field_plan
                 .field_validators()
                 .iter()
                 .map(|planned| {
@@ -268,22 +283,23 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                     }
                 })
                 .collect();
-            let inner_message_push = field_plan.is_newtype().then(|| {
-                delegated_message_push(quote! { self.inner() }, field_plan.field_optional(), &koruma)
-            });
+            if field_plan.is_newtype() {
+                message_pushes.push(delegated_message_push(
+                    quote! { self.inner() },
+                    field_plan.field_optional(),
+                    &koruma,
+                ));
+            }
+            let body = join_messages(&message_pushes);
 
             quote! {
                 impl #helper_impl_generics ::es_fluent::FluentMessage for #error_struct_name #helper_ty_generics #helper_where_clause {
                     fn to_fluent_string_with(
                         &self,
                         localize: &mut ::es_fluent::FluentMessageLookup<'_>,
-                    ) -> String {
+                    ) -> ::std::string::String {
                         #(#fluent_assertions)*
-
-                        let mut messages = Vec::new();
-                        #(#message_pushes)*
-                        #inner_message_push
-                        messages.join("\n")
+                        #body
                     }
                 }
             }
@@ -299,7 +315,22 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
             .iter()
             .map(|field| main_error_message_type(field, generics, &koruma))
             .collect();
-        let main_error_assertions: Vec<TokenStream2> = main_error_usages
+        // Element-only fields still determine the aggregate's generics, but their
+        // messages are rendered through element_errors() with the original indices.
+        let mut main_error_fluent_generics =
+            helper_generics_for_usages(generics, &main_error_usages).definition;
+        let (message_fields, message_types): (Vec<_>, Vec<_>) = main_error_render_plan
+            .fields
+            .iter()
+            .zip(main_error_usages)
+            .filter(|(field, _)| {
+                !matches!(
+                    field.field.error_storage(),
+                    ErrorStorage::RegularElementValidators
+                )
+            })
+            .unzip();
+        let main_error_assertions: Vec<TokenStream2> = message_types
             .iter()
             .map(|usage| {
                 let span = struct_name.span();
@@ -308,14 +339,11 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                 }
             })
             .collect();
-        let main_error_generics = helper_generics_for_usages(generics, &main_error_usages);
-        let mut main_error_fluent_generics = main_error_generics.definition;
-        add_fluent_message_bounds(&mut main_error_fluent_generics, &main_error_usages);
+        add_fluent_message_bounds(&mut main_error_fluent_generics, &message_types);
         let (main_error_impl_generics, main_error_ty_generics, main_error_where_clause) =
             main_error_fluent_generics.split_for_impl();
         let main_error_struct = &plan.main_error_struct;
-        let main_error_pushes: Vec<TokenStream2> = main_error_render_plan
-            .fields
+        let main_error_pushes: Vec<TokenStream2> = message_fields
             .iter()
             .map(|field| {
                 let field_name = &field.field.name;
@@ -342,6 +370,7 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
             })
             .collect();
 
+        let body = join_messages(&main_error_pushes);
         quote! {
             impl #main_error_impl_generics ::es_fluent::FluentMessage
                 for #main_error_struct #main_error_ty_generics #main_error_where_clause
@@ -349,14 +378,9 @@ pub fn expand_koruma_all_fluent(input: DeriveInput) -> Result<TokenStream2, syn:
                 fn to_fluent_string_with(
                     &self,
                     localize: &mut ::es_fluent::FluentMessageLookup<'_>,
-                ) -> String {
+                ) -> ::std::string::String {
                     #(#main_error_assertions)*
-
-                    let mut messages = Vec::new();
-                    #(#main_error_pushes)*
-                    // An each-only failure in a mixed field has no aggregate message.
-                    messages.retain(|message| !message.is_empty());
-                    messages.join("\n")
+                    #body
                 }
             }
         }

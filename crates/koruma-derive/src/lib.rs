@@ -210,6 +210,8 @@ fn derive_koruma_all_display_macro(input: TokenStream2) -> syn::Result<TokenStre
 /// The aggregate message joins nonempty field messages with newlines. For
 /// `nested` and `newtype` fields, the child error must implement `FluentMessage`.
 /// Missing optional children and element-only failures contribute no lines.
+/// A field with only `each(...)` rules needs no direct validator. Use
+/// `element_errors()` and each element's `all()` to localize failures by index.
 ///
 /// Requires the `fluent` feature to be enabled.
 ///

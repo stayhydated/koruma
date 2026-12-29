@@ -27,6 +27,10 @@ For `#[koruma(nested)]` and `#[koruma(newtype)]` fields, the derive calls
 `ValidateExt::validate` directly. A handwritten child can keep its own inherent
 `validate` method without changing the parent's validation.
 
+With `KorumaAllFluent`, a field can use `each(...)` alone. Localize the
+failures from each element's `all()` alongside its index from `element_errors()`.
+The aggregate message omits element failures and joins nonempty messages with newlines.
+
 ## Features
 
 No features are enabled by default.
@@ -43,4 +47,4 @@ No features are enabled by default.
 [project]: https://github.com/stayhydated/koruma
 [koruma]: https://crates.io/crates/koruma
 [api]: https://docs.rs/koruma-derive/latest/koruma_derive/
-[facade-example]: https://github.com/stayhydated/koruma/blob/master/crates/koruma/README.md#example
+[facade-example]: https://github.com/stayhydated/koruma/blob/master/crates/koruma/README.md#derived-validation

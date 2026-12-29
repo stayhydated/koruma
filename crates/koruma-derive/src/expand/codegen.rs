@@ -73,35 +73,44 @@ impl<'a> GenericUsageVisitor<'a> {
             visit::visit_path_arguments(self, &segment.arguments);
         }
     }
+
+    fn record_param(&mut self, path: &syn::Path, params: &BTreeSet<String>) {
+        if !params.is_empty()
+            && let Some(ident) = path.get_ident()
+        {
+            let name = ident.to_string();
+            if params.contains(&name) {
+                self.used.insert(name);
+            }
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for GenericUsageVisitor<'_> {
     fn visit_type_path(&mut self, type_path: &'ast TypePath) {
         if let Some(qself) = &type_path.qself {
             self.visit_type(&qself.ty);
-        } else if type_path.path.leading_colon.is_none()
-            && type_path.path.segments.len() == 1
-            && let Some(segment) = type_path.path.segments.first()
-            && matches!(segment.arguments, syn::PathArguments::None)
-            && self.type_params.contains(&segment.ident.to_string())
-        {
-            self.used.insert(segment.ident.to_string());
+        } else {
+            self.record_param(&type_path.path, self.type_params);
         }
 
         self.visit_path_arguments(&type_path.path);
     }
 
-    fn visit_expr_path(&mut self, expr_path: &'ast ExprPath) {
-        if expr_path.qself.is_none()
-            && expr_path.path.leading_colon.is_none()
-            && expr_path.path.segments.len() == 1
-            && let Some(segment) = expr_path.path.segments.first()
-            && matches!(segment.arguments, syn::PathArguments::None)
-            && self.const_params.contains(&segment.ident.to_string())
+    fn visit_generic_argument(&mut self, argument: &'ast syn::GenericArgument) {
+        // syn parses a bare const argument such as N in ElementError<N> as a type.
+        if let syn::GenericArgument::Type(Type::Path(path)) = argument
+            && path.qself.is_none()
         {
-            self.used.insert(segment.ident.to_string());
+            self.record_param(&path.path, self.const_params);
         }
+        visit::visit_generic_argument(self, argument);
+    }
 
+    fn visit_expr_path(&mut self, expr_path: &'ast ExprPath) {
+        if expr_path.qself.is_none() {
+            self.record_param(&expr_path.path, self.const_params);
+        }
         self.visit_path_arguments(&expr_path.path);
     }
 

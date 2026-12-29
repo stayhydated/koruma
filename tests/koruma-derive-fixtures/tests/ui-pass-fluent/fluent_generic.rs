@@ -1,6 +1,9 @@
 use es_fluent::{FluentMessage, FluentMessageLookup};
-use koruma_derive::{validator, Koruma, KorumaAllFluent};
+use koruma_derive::{Koruma, KorumaAllFluent, validator};
 use renamed_koruma::Validate;
+
+// The consumer's String alias must not change FluentMessage's return type.
+pub use std::ffi::OsString as String;
 
 #[validator]
 #[derive(Debug)]
@@ -18,7 +21,7 @@ impl FluentMessage for PositiveValidation<i32> {
     fn to_fluent_string_with(
         &self,
         _localize: &mut FluentMessageLookup<'_>,
-    ) -> String {
+    ) -> std::string::String {
         "must be positive".to_string()
     }
 }
@@ -27,8 +30,19 @@ impl FluentMessage for PositiveValidation<i32> {
 struct Item {
     #[koruma(PositiveValidation::<_>)]
     value: i32,
+    #[koruma(each(PositiveValidation::<_>))]
+    values: Vec<i32>,
 }
 
 fn main() {
-    let _ = Item { value: 1 }.validate();
+    let errors = Item {
+        value: 0,
+        values: vec![1, -1],
+    }
+    .validate()
+    .unwrap_err();
+    assert_eq!(
+        errors.to_fluent_string_with(&mut |_, _| std::string::String::new()),
+        "must be positive"
+    );
 }

@@ -17,10 +17,13 @@ fn main() {
     #[cfg(feature = "facade-default")]
     {
         #[derive(koruma::Koruma)]
+        #[koruma(try_new)]
         struct Input {
             value: u8,
         }
-        assert!(Input { value: 1 }.validate().is_ok());
+        let input = Input::try_new(1).unwrap();
+        assert_eq!(input.value, 1);
+        assert!(input.validate().is_ok());
     }
     #[cfg(any(feature = "core-minimal", feature = "core-fluent"))]
     {

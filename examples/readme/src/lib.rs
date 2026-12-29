@@ -54,6 +54,9 @@ pub struct User {
 
     #[koruma(NonEmptyStringValidation)]
     pub username: String,
+
+    #[koruma(each(IsEvenNumberValidation::<_>))]
+    pub team_ids: Vec<i32>,
 }
 
 // =============================================================================

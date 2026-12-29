@@ -127,10 +127,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check FTL files
-        uses: stayhydated/es-fluent/crates/es-fluent-cli@9250a84ef260ffc2f21824309ebbe6198c135777
+        uses: stayhydated/es-fluent/crates/es-fluent-cli@f495b7d0ff9b3b985d413c661c7bf2e86e8b80cf
         with:
           toolchain: "1.101.0"
-          version: "=0.24.0"
+          version: "=0.24.1"
           path: .
           all_locales: true
           ignore: |
